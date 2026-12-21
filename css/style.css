@@ -257,6 +257,10 @@ h2 { font-size: 2.4rem; margin: 8px 0 20px; }
 
 /* ---------- writing ---------- */
 
+.tabs { display: flex; gap: 10px; margin-bottom: 18px; background: #f1e8cc; padding: 6px; border-radius: 999px; }
+.tab { background: transparent; padding: 10px 26px; border-radius: 999px; font-size: 1.5rem; font-weight: 800; color: #8a7f9e; }
+.tab.on { background: white; color: var(--purple); box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+
 .letter-tile { position: relative; }
 .tile-star { position: absolute; top: 4px; right: 6px; font-size: 1.1rem; }
 .write-screen { justify-content: center; gap: 14px; }

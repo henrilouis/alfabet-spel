@@ -404,7 +404,7 @@ function recordButton(fav) {
 function progressLabel(key) {
   const [kind, value] = key.split(':');
   if (kind === 'letter') return `letter ${value.toUpperCase()}`;
-  if (kind === 'schrijf') return `schrijven ${value.toUpperCase()}`;
+  if (kind === 'schrijf') return `schrijven ${value}`;
   return `getal ${value}`;
 }
 

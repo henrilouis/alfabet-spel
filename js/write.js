@@ -5,26 +5,38 @@ import { ALPHABET, PRAISE, RETRY } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
-import { el, screen, backButton, showLetter, celebrate, pick } from './ui.js';
+import { el, screen, backButton, celebrate, pick } from './ui.js';
 import { strokesFor, checkStroke } from './strokes.js';
 
 const INK = ['#ff5c8a', '#4bb3fd', '#48c774', '#9b7bff', '#ff9f43'];
 
+const SETS = {
+  ABC: ALPHABET.map((l) => l.toUpperCase()),
+  abc: ALPHABET,
+  123: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+};
+let currentSet = null;
+
 export function writeScreen(goHome) {
+  currentSet ??= settings.get().uppercase ? 'ABC' : 'abc';
   const nameLetters = new Set(settings.get().childName.toLowerCase());
   const written = progress.get();
+  const tabs = el('div', { class: 'tabs' }, ['ABC', 'abc', '123'].map((k) => el('button', {
+    class: `tab${k === currentSet ? ' on' : ''}`,
+    onclick: () => { currentSet = k; writeScreen(goHome); },
+  }, k)));
   screen(el('main', { class: 'letters-screen' },
     backButton(goHome),
     el('h2', {}, 'Schrijven'),
-    el('div', { class: 'letter-grid' }, ALPHABET.map((l) => el('button', {
-      class: `letter-tile${nameLetters.has(l) ? ' own' : ''}`,
-      onclick: () => traceLetter(l, goHome),
-    }, showLetter(l), written[`schrijf:${l}`]?.goed ? el('span', { class: 'tile-star' }, '⭐') : null))),
+    tabs,
+    el('div', { class: 'letter-grid' }, SETS[currentSet].map((c) => el('button', {
+      class: `letter-tile${nameLetters.has(c.toLowerCase()) && currentSet !== '123' ? ' own' : ''}`,
+      onclick: () => traceLetter(c, goHome),
+    }, c, written[`schrijf:${c}`]?.goed ? el('span', { class: 'tile-star' }, '⭐') : null))),
   ));
 }
 
-function traceLetter(letter, goHome) {
-  const char = showLetter(letter);
+function traceLetter(char, goHome) {
   const strokes = strokesFor(char);
   let phase = 'trace'; // then 'memory', then 'done'
   let idx = 0;
@@ -40,8 +52,9 @@ function traceLetter(letter, goHome) {
   const ctx = canvas.getContext('2d');
   const stars = el('div', { class: 'write-stars' });
   const nextBtn = el('button', { class: 'pill next hidden', onclick: () => {
-    const i = ALPHABET.indexOf(letter);
-    leave(() => traceLetter(ALPHABET[(i + 1) % ALPHABET.length], goHome))();
+    const set = SETS[currentSet];
+    const i = set.indexOf(char);
+    leave(() => traceLetter(set[(i + 1) % set.length], goHome))();
   } }, 'Volgende ▶');
 
   let scale = 1;
@@ -211,8 +224,8 @@ function traceLetter(letter, goHome) {
       phase = 'done';
       setStars(2);
       celebrate(30);
-      progress.record(`schrijf:${letter}`, true);
-      speak(phrases.writeDone(pick(PRAISE), letter));
+      progress.record(`schrijf:${char}`, true);
+      speak(phrases.writeDone(pick(PRAISE), char));
       nextBtn.classList.remove('hidden');
     }
   }
@@ -238,7 +251,7 @@ function traceLetter(letter, goHome) {
     setStars(0);
     nextBtn.classList.add('hidden');
     demo = { t0: performance.now() + 600 };
-    speak(phrases.writeStart(letter));
+    speak(phrases.writeStart(char));
   }
 
   const leave = (to) => () => {
@@ -253,7 +266,7 @@ function traceLetter(letter, goHome) {
     canvas,
     el('div', { class: 'write-controls' },
       el('button', { class: 'pill', onclick: restart }, '🔁 Opnieuw'),
-      el('button', { class: 'pill', onclick: () => speak(phrases.writeStart(letter)) }, '🔊'),
+      el('button', { class: 'pill', onclick: () => speak(phrases.writeStart(char)) }, '🔊'),
       nextBtn,
     ),
   ));

@@ -5,6 +5,7 @@
 import { ALPHABET, STARTER_WORDS, NUMBER_WORDS, PRAISE, RETRY, firstLetter } from './data.js';
 
 const L = (letter) => letter.toUpperCase();
+const isDigit = (c) => /^[0-9]$/.test(c);
 
 // Starter words get a whole sentence recorded; favourites get the sentence
 // around their (recorded) name.
@@ -24,10 +25,11 @@ export const phrases = {
   rightNumber: (praise, n) => [praise, `Het zijn er ${NUMBER_WORDS[n]}.`],
   wrongNumber: (n) => [`Dat is ${NUMBER_WORDS[n]}.`, 'Tel maar mee!'],
   roundDone: () => ['Hoera! Je hebt een ster verdiend!'],
-  writeStart: (letter) => [`${L(letter)}.`, 'Begin bij de groene stip.'],
+  // For writing, `char` is a letter or a digit.
+  writeStart: (char) => [isDigit(char) ? `${NUMBER_WORDS[char]}.` : `${L(char)}.`, 'Begin bij de groene stip.'],
   writeRetry: () => ['Begin bij de groene stip.'],
   writeMemory: (praise) => [praise, 'Nu uit je hoofd!'],
-  writeDone: (praise, letter) => [praise, `Je kunt de ${L(letter)} schrijven!`],
+  writeDone: (praise, char) => [praise, `Je kunt de ${isDigit(char) ? NUMBER_WORDS[char] : L(char)} schrijven!`],
 };
 
 // All fixed strings, for the generator.
@@ -42,6 +44,10 @@ export function allFixedPhrases() {
     add(phrases.wrongLetter(letter, ''));
     add(phrases.writeStart(letter));
     add(phrases.writeDone('', letter));
+  }
+  for (let d = 0; d <= 9; d++) {
+    add(phrases.writeStart(String(d)));
+    add(phrases.writeDone('', String(d)));
   }
   add(phrases.writeRetry());
   add(phrases.writeMemory(''));

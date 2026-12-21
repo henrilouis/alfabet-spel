@@ -87,8 +87,21 @@ const LOWER = {
   z: [join(line(25, 40, 75, 40), line(75, 40, 25, 90), line(25, 90, 75, 90))],
 };
 
+const DIGITS = {
+  0: [arc(50, 50, 30, 40, -90, -450)],
+  1: [join(line(35, 28, 58, 10), line(58, 10, 58, 90))],
+  2: [join(arc(50, 32, 26, 22, -160, 20), line(74.4, 39.5, 22, 90), line(22, 90, 80, 90))],
+  3: [join(arc(48, 30, 24, 20, -150, 90), arc(48, 70, 28, 20, -90, 150))],
+  4: [join(line(55, 10, 20, 65), line(20, 65, 82, 65)), line(62, 30, 62, 90)],
+  5: [join(line(30, 10, 27, 49), arc(48, 65, 27, 25, -140, 150)), line(30, 10, 75, 10)],
+  6: [join(arc(70, 60, 45, 50, -100, -180), arc(50, 67, 25, 23, 180, -180))],
+  7: [join(line(20, 10, 80, 10), line(80, 10, 40, 90))],
+  8: [join(arc(50, 30, 22, 20, -20, -270), arc(50, 70, 26, 20, -90, 270), arc(50, 30, 22, 20, 90, -20))],
+  9: [join(arc(50, 32, 25, 22, 0, -360), line(75, 32, 72, 90))],
+};
+
 export function strokesFor(char) {
-  const raw = UPPER[char] || LOWER[char];
+  const raw = UPPER[char] || LOWER[char] || DIGITS[char];
   return raw.map((s) => (Array.isArray(s) ? { dot: false, points: s } : s));
 }
 
