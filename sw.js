@@ -1,8 +1,9 @@
 // Offline support: cache the app shell, serve from cache, update in the background.
-const CACHE = 'alfabet-v9';
+const CACHE = 'alfabet-v10';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/speech.js', 'js/store.js', 'js/phrases.js', 'js/ui.js', 'js/write.js', 'js/strokes.js', 'audio/index.json',
-  'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'manifest.webmanifest', 'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2',
+  'fonts/archivo-black-latin-400-normal.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {

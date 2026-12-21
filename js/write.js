@@ -8,7 +8,7 @@ import { settings, progress } from './store.js';
 import { el, screen, backButton, celebrate, pick } from './ui.js';
 import { strokesFor, checkStroke } from './strokes.js';
 
-const INK = ['#ff5c8a', '#4bb3fd', '#48c774', '#9b7bff', '#ff9f43'];
+const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
 
 const SETS = {
   ABC: ALPHABET.map((l) => l.toUpperCase()),
@@ -103,7 +103,7 @@ function traceLetter(char, goHome) {
     ctx.save();
     ctx.translate(x2, y2);
     ctx.rotate(a);
-    ctx.fillStyle = '#2b2340';
+    ctx.fillStyle = '#111111';
     ctx.beginPath();
     ctx.moveTo(4, 0);
     ctx.lineTo(-3, -3.5);
@@ -126,8 +126,8 @@ function traceLetter(char, goHome) {
     }
 
     const showGuide = phase === 'trace' || (phase === 'memory' && fails >= 2);
-    if (phase === 'trace') strokes.forEach((s) => path(s.points, 15, '#efe4c4'));
-    else if (showGuide && strokes[idx]) path(strokes[idx].points, 15, '#efe4c4');
+    if (phase === 'trace') strokes.forEach((s) => path(s.points, 15, '#efe9da'));
+    else if (showGuide && strokes[idx]) path(strokes[idx].points, 15, '#efe9da');
 
     doneInk.forEach((p, i) => path(p, 6, INK[i % INK.length]));
 
@@ -135,16 +135,19 @@ function traceLetter(char, goHome) {
     if (cur && phase !== 'done' && showGuide) {
       if (!cur.dot) {
         ctx.setLineDash([2, 3]);
-        path(cur.points, 1.2, '#b8a77a');
+        path(cur.points, 1.2, '#111111');
         ctx.setLineDash([]);
         arrowAt(cur.points);
       }
       const [sx, sy] = cur.points[0];
       const pulse = 4.5 + Math.sin(performance.now() / 250) * 0.8;
-      ctx.fillStyle = '#48c774';
+      ctx.fillStyle = '#7ae582';
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(sx, sy, pulse, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
 
     if (demo && cur && performance.now() >= demo.t0) {
