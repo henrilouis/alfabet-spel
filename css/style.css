@@ -124,8 +124,14 @@ h2 {
 }
 
 .icon { display: inline-grid; place-items: center; }
-.icon svg { width: 32px; height: 32px; display: block; }
+.icon svg { width: 1.15em; height: 1.15em; display: block; }
+.back .icon svg { width: 32px; height: 32px; }
 .close .icon svg { width: 26px; height: 26px; }
+.big .icon svg { width: .9em; height: .9em; stroke-width: 2.6; }
+.big .icon, .big .glyph { height: 1.1em; line-height: 1.1em; display: grid; place-items: center; }
+/* icon next to text */
+.next-word, .pill, .q-prompt, .record, .fav-form label.file { display: inline-flex; align-items: center; gap: 8px; }
+.fav .remove .icon svg { width: 22px; height: 22px; }
 .back, .close { display: grid; place-items: center; padding: 0; }
 
 /* ---------- home ---------- */
@@ -179,7 +185,7 @@ h2 {
   gap: 10px;
   color: var(--ink);
 }
-.big span {
+.big > span:not(.icon):not(.glyph) {
   font-family: var(--font-display);
   font-size: clamp(1.1rem, 2.6vw, 1.5rem);
   background: var(--white);

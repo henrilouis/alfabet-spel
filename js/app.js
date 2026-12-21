@@ -31,9 +31,9 @@ async function home() {
       el('h1', { class: 'title' }, ...'ALFABET'.split('').map((c, i) => el('span', { style: `--i:${i}` }, c))),
       s.childName ? el('p', { class: 'hello' }, `Hoi ${s.childName}!`) : null,
       el('div', { class: 'home-buttons' },
-        el('button', { class: 'big play', onclick: () => startRound() }, '▶', el('span', {}, 'Spelen')),
-        el('button', { class: 'big letters', onclick: lettersScreen }, 'Aa', el('span', {}, 'Letters')),
-        el('button', { class: 'big write', onclick: () => writeScreen(home) }, '✏️', el('span', {}, 'Schrijven')),
+        el('button', { class: 'big play', onclick: () => startRound() }, icon('play'), el('span', {}, 'Spelen')),
+        el('button', { class: 'big letters', onclick: lettersScreen }, el('span', { class: 'glyph' }, 'Aa'), el('span', {}, 'Letters')),
+        el('button', { class: 'big write', onclick: () => writeScreen(home) }, icon('pencil'), el('span', {}, 'Schrijven')),
       ),
       el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
       parentGate(),
@@ -96,7 +96,7 @@ function letterDetail(letter, all) {
       el('div', { class: 'detail-letter', onclick: show },
         el('span', {}, letter.toUpperCase()), el('span', { class: 'lower' }, letter)),
       pic, word,
-      matches.length > 1 ? el('button', { class: 'next-word', onclick: () => { idx++; show(); } }, 'Nog een ▶') : null,
+      matches.length > 1 ? el('button', { class: 'next-word', onclick: () => { idx++; show(); } }, 'Nog een', icon('next')) : null,
     ),
   );
   document.body.append(overlay);
@@ -132,18 +132,57 @@ function difficulty(key) {
   return Math.max(0.4, 1 + e.fout * 1.5 - e.goed * 0.25);
 }
 
+// A deck of letters, kept between rounds, so every letter comes up before
+// any letter repeats. Letters he gets wrong go back near the front.
+const DECK_KEY = 'alfabet-spel:stapel';
+
+function readDeck() {
+  try { return JSON.parse(localStorage.getItem(DECK_KEY) || '[]'); } catch { return []; }
+}
+
+function saveDeck(deck) {
+  localStorage.setItem(DECK_KEY, JSON.stringify(deck));
+}
+
+function drawLetter(available) {
+  let deck = readDeck().filter((l) => available.includes(l));
+  if (!deck.length) deck = shuffle(available);
+  const nameLetters = settings.get().childName.toLowerCase();
+  // Choose among the first few so hard letters and his name's letters come sooner.
+  const front = deck.slice(0, 4);
+  const letter = weightedPick(front, (l) => difficulty(`letter:${l}`) * (nameLetters.includes(l) ? 1.5 : 1));
+  deck.splice(deck.indexOf(letter), 1);
+  saveDeck(deck);
+  return letter;
+}
+
+function takeLetter(letter) {
+  saveDeck(readDeck().filter((l) => l !== letter));
+}
+
+function letterAgainSoon(letter) {
+  const deck = readDeck().filter((l) => l !== letter);
+  deck.splice(Math.min(3, deck.length), 0, letter);
+  saveDeck(deck);
+}
+
 function letterQuestion() {
   const { favs, all } = round.items;
-  const nameLetters = settings.get().childName.toLowerCase();
-  let candidates = all.filter((i) => i.letter && !round.recent.includes(i.name));
-  if (!candidates.length) candidates = all.filter((i) => i.letter);
-  // Half the time, pick one of his favourites when there are any.
-  if (favs.length && Math.random() < 0.5) {
-    const favCandidates = candidates.filter((i) => i.fav);
-    if (favCandidates.length) candidates = favCandidates;
+  const fresh = (list) => list.filter((i) => !round.recent.includes(i.name));
+  let item;
+  // About a third of the questions use one of his favourites, when there are any.
+  const freshFavs = fresh(favs);
+  if (freshFavs.length && Math.random() < 0.35) {
+    item = pick(freshFavs);
+    takeLetter(item.letter);
+  } else {
+    const available = [...new Set(all.map((i) => i.letter).filter(Boolean))];
+    const letter = drawLetter(available);
+    const forLetter = all.filter((i) => i.letter === letter);
+    const options = fresh(forLetter).length ? fresh(forLetter) : forLetter;
+    const favOptions = options.filter((i) => i.fav);
+    item = favOptions.length && Math.random() < 0.6 ? pick(favOptions) : pick(options);
   }
-  const item = weightedPick(candidates, (i) =>
-    difficulty(`letter:${i.letter}`) * (nameLetters.includes(i.letter) ? 1.5 : 1));
   round.recent = [...round.recent.slice(-5), item.name];
 
   const others = shuffle(ALPHABET.filter((l) => l !== item.letter)).slice(0, 2);
@@ -167,6 +206,7 @@ function letterQuestion() {
         await speak(phrases.correct(pick(PRAISE), item));
         setTimeout(nextQuestion, 400);
       } else {
+        if (wrongTries === 0) letterAgainSoon(item.letter);
         wrongTries++;
         btn.classList.add('wrong');
         btn.disabled = true;
@@ -233,7 +273,7 @@ function numberQuestion() {
   screen(el('main', { class: 'question number-question' },
     backButton(),
     roundDots(),
-    el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, '🔢 Hoeveel?'),
+    el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, 'Hoeveel?', icon('sound')),
     frame,
     el('div', { class: 'choices' }, buttons),
   ));
@@ -266,8 +306,8 @@ function roundDone() {
     el('h2', {}, 'Hoera!'),
     el('p', { class: 'stars' }, `⭐ ${progress.stars()}`),
     el('div', { class: 'home-buttons' },
-      el('button', { class: 'big play', onclick: () => startRound() }, '🔁', el('span', {}, 'Nog een keer')),
-      el('button', { class: 'big letters', onclick: home }, '🏠', el('span', {}, 'Klaar')),
+      el('button', { class: 'big play', onclick: () => startRound() }, icon('replay'), el('span', {}, 'Nog een keer')),
+      el('button', { class: 'big letters', onclick: home }, icon('home'), el('span', {}, 'Klaar')),
     ),
   ));
 }
@@ -334,7 +374,7 @@ async function parentScreen() {
       el('p', { class: 'small' }, 'Voeg dingen toe die hij leuk vindt: Bluey, Kai uit Ninjago, Chase, Elsa, zijn eigen Lego-poppetje. Maak een foto of kies een plaatje uit je fotobibliotheek. De eerste letter wordt vanzelf bepaald. Spreek daarna de naam in, dan zegt het spel hem met jouw stem.'),
       el('div', { class: 'fav-form' },
         favName,
-        el('label', { class: 'file' }, '📷 Plaatje kiezen', favFile),
+        el('label', { class: 'file' }, icon('camera'), 'Plaatje kiezen', favFile),
         favEmoji,
         preview,
         el('button', { class: 'add', onclick: addFav }, 'Toevoegen'),
@@ -345,13 +385,13 @@ async function parentScreen() {
           picture(f, 'fav-pic'),
           el('span', { class: 'fav-name' }, highlightFirst(f.name)),
           el('div', { class: 'fav-audio' },
-            f.audio ? el('button', { class: 'play-name', 'aria-label': 'Afspelen', onclick: () => speak([{ name: f }]) }, '🔊') : null,
+            f.audio ? el('button', { class: 'play-name', 'aria-label': 'Afspelen', onclick: () => speak([{ name: f }]) }, icon('sound')) : null,
             canRecord() ? recordButton(f) : null,
           ),
           el('button', {
             class: 'remove', 'aria-label': `${f.name} verwijderen`,
             onclick: async () => { await favourites.remove(f.id); parentScreen(); },
-          }, '🗑'),
+          }, icon('trash')),
         )) : el('p', { class: 'small' }, 'Nog geen favorieten.'),
       ),
     ),
@@ -377,7 +417,7 @@ async function parentScreen() {
 // Record a favourite's name in a parent's own voice, so the game can say it.
 function recordButton(fav) {
   let stopRec = null;
-  const btn = el('button', { class: 'record' }, fav.audio ? '🎤 Opnieuw' : '🎤 Naam inspreken');
+  const btn = el('button', { class: 'record' }, icon('mic'), fav.audio ? 'Opnieuw' : 'Naam inspreken');
   btn.addEventListener('click', async () => {
     if (!stopRec) {
       try {
@@ -387,7 +427,7 @@ function recordButton(fav) {
         return;
       }
       btn.classList.add('recording');
-      btn.textContent = '⏹ Stop';
+      btn.replaceChildren(icon('stop'), 'Stop');
       // Names are short; stop by itself after 4 seconds.
       setTimeout(() => { if (stopRec) btn.click(); }, 4000);
     } else {

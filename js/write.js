@@ -5,7 +5,7 @@ import { ALPHABET, PRAISE, RETRY } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
-import { el, screen, backButton, celebrate, pick } from './ui.js';
+import { el, screen, backButton, celebrate, pick, icon } from './ui.js';
 import { strokesFor, checkStroke } from './strokes.js';
 
 const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
@@ -55,7 +55,7 @@ function traceLetter(char, goHome) {
     const set = SETS[currentSet];
     const i = set.indexOf(char);
     leave(() => traceLetter(set[(i + 1) % set.length], goHome))();
-  } }, 'Volgende ▶');
+  } }, 'Volgende', icon('next'));
 
   let scale = 1;
   function layout() {
@@ -268,8 +268,8 @@ function traceLetter(char, goHome) {
     stars,
     canvas,
     el('div', { class: 'write-controls' },
-      el('button', { class: 'pill', onclick: restart }, '🔁 Opnieuw'),
-      el('button', { class: 'pill', onclick: () => speak(phrases.writeStart(char)) }, '🔊'),
+      el('button', { class: 'pill', onclick: restart }, icon('replay'), 'Opnieuw'),
+      el('button', { class: 'pill', 'aria-label': 'Luisteren', onclick: () => speak(phrases.writeStart(char)) }, icon('sound')),
       nextBtn,
     ),
   ));
