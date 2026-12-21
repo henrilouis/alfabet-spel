@@ -286,6 +286,11 @@ h2 { font-size: 2.4rem; margin: 8px 0 20px; }
 .fav-pic.emoji { font-size: 64px; line-height: 90px; text-align: center; }
 .fav-name { font-size: 1.2rem; }
 .fav-name b { color: var(--pink); }
+.fav-audio { display: flex; gap: 6px; align-items: center; }
+.play-name { background: #eee6cf; border-radius: 10px; padding: 6px 10px; font-size: 1.1rem; }
+.record { background: var(--purple); color: white; border-radius: 10px; padding: 6px 10px; font-size: .95rem; font-weight: 700; }
+.record.recording { background: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .6; } }
 .fav .remove { position: absolute; top: 6px; right: 6px; background: transparent; font-size: 1.1rem; }
 .progress { border-collapse: collapse; }
 .progress td, .progress th { padding: 4px 14px; text-align: left; }

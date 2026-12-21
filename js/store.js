@@ -26,6 +26,7 @@ async function tx(mode, fn) {
 export const favourites = {
   all: () => tx('readonly', (s) => s.getAll()),
   add: (fav) => tx('readwrite', (s) => s.add(fav)),
+  put: (fav) => tx('readwrite', (s) => s.put(fav)),
   remove: (id) => tx('readwrite', (s) => s.delete(id)),
 };
 

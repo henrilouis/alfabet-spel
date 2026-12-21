@@ -1,7 +1,8 @@
 import {
-  ALPHABET, STARTER_WORDS, COUNT_EMOJI, NUMBER_WORDS, PRAISE, RETRY, firstLetter,
+  ALPHABET, STARTER_WORDS, COUNT_EMOJI, PRAISE, RETRY, firstLetter,
 } from './data.js';
-import { say, hasDutchVoice } from './speech.js';
+import { speak, preload, canRecord, startRecording } from './speech.js';
+import { phrases } from './phrases.js';
 import { favourites, settings, progress, resizeImage } from './store.js';
 
 const app = document.getElementById('app');
@@ -46,11 +47,6 @@ function el(tag, attrs = {}, ...children) {
 
 function showLetter(letter) {
   return settings.get().uppercase ? letter.toUpperCase() : letter;
-}
-
-// Speak the capital letter itself: voices read "oo" or "aa" as two letters.
-function letterName(letter) {
-  return letter.toUpperCase();
 }
 
 function picture(item, cls = 'picture') {
@@ -101,7 +97,6 @@ async function home() {
       ),
       el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
       parentGate(),
-      hasDutchVoice() ? null : el('p', { class: 'hint' }, 'Tip voor ouders: er is geen Nederlandse stem gevonden op dit apparaat. Op de iPad: Instellingen › Toegankelijkheid › Gesproken materiaal › Stemmen › Nederlands.'),
     ),
   );
 }
@@ -152,8 +147,7 @@ function letterDetail(letter, all) {
     const item = matches[idx % matches.length];
     pic.replaceChildren(item ? picture(item) : '');
     word.replaceChildren(item ? highlightFirst(item.name) : '');
-    const name = letterName(letter);
-    say(item ? `${name}. ${name} van ${item.name}.` : name);
+    speak(phrases.letterIntro(letter, item));
   };
 
   const overlay = el('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) overlay.remove(); } },
@@ -180,6 +174,7 @@ let round = null;
 async function startRound() {
   const items = await allItems();
   round = { n: 0, items, recent: [] };
+  preload([...PRAISE, ...RETRY]);
   nextQuestion();
 }
 
@@ -213,10 +208,10 @@ function letterQuestion() {
 
   const others = shuffle(ALPHABET.filter((l) => l !== item.letter)).slice(0, 2);
   const options = shuffle([item.letter, ...others]);
-  const prompt = `Waar begint ${item.name} mee?`;
+  const prompt = phrases.whereStarts(item);
 
   const nameLine = el('p', { class: 'q-name hidden' }, highlightFirst(item.name));
-  const pic = el('button', { class: 'q-picture', 'aria-label': 'Nog een keer horen', onclick: () => say(prompt) }, picture(item));
+  const pic = el('button', { class: 'q-picture', 'aria-label': 'Nog een keer horen', onclick: () => speak(prompt) }, picture(item));
 
   let wrongTries = 0;
   const buttons = options.map((l) => el('button', {
@@ -229,13 +224,13 @@ function letterQuestion() {
         btn.classList.add('right');
         nameLine.classList.remove('hidden');
         celebrate();
-        await say(`${pick(PRAISE)} ${item.name} begint met de ${letterName(l)}.`);
+        await speak(phrases.correct(pick(PRAISE), item));
         setTimeout(nextQuestion, 400);
       } else {
         wrongTries++;
         btn.classList.add('wrong');
         btn.disabled = true;
-        say(`Dat is de ${letterName(l)}. ${pick(RETRY)}`);
+        speak(phrases.wrongLetter(l, pick(RETRY)));
       }
     },
   }, showLetter(l)));
@@ -246,7 +241,7 @@ function letterQuestion() {
     pic, nameLine,
     el('div', { class: 'choices' }, buttons),
   ));
-  say(prompt);
+  speak(prompt);
 }
 
 function numberQuestion() {
@@ -271,7 +266,7 @@ function numberQuestion() {
     frame.append(cell);
   }
 
-  const prompt = 'Hoeveel zie je er?';
+  const prompt = phrases.howMany();
   let wrongTries = 0;
   const buttons = options.map((n) => el('button', {
     class: 'choice number',
@@ -283,14 +278,14 @@ function numberQuestion() {
         btn.classList.add('right');
         celebrate();
         await countAloud(frame, target);
-        await say(`${pick(PRAISE)} Het zijn er ${NUMBER_WORDS[n]}.`);
+        await speak(phrases.rightNumber(pick(PRAISE), n));
         setTimeout(nextQuestion, 400);
       } else {
         wrongTries++;
         btn.classList.add('wrong');
         btn.disabled = true;
-        say(`Dat is ${NUMBER_WORDS[n]}. Tel maar mee!`);
-        countAloud(frame, target, false);
+        await speak(phrases.wrongNumber(n));
+        countAloud(frame, target);
       }
     },
   }, String(n)));
@@ -298,19 +293,19 @@ function numberQuestion() {
   screen(el('main', { class: 'question number-question' },
     backButton(),
     roundDots(),
-    el('button', { class: 'q-prompt', onclick: () => say(prompt) }, '🔢 Hoeveel?'),
+    el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, '🔢 Hoeveel?'),
     frame,
     el('div', { class: 'choices' }, buttons),
   ));
-  say(prompt);
+  speak(prompt);
 }
 
 // Light up each item while counting; optionally speak along.
-async function countAloud(frame, target, speak = true) {
+async function countAloud(frame, target, speakAlong = true) {
   const cells = [...frame.querySelectorAll('.cell')].slice(0, target);
   for (let i = 0; i < cells.length; i++) {
     cells[i].classList.add('counted');
-    if (speak) await say(NUMBER_WORDS[i + 1], { rate: 1 });
+    if (speakAlong) await speak(phrases.count(i + 1));
     else await new Promise((r) => setTimeout(r, 450));
   }
   setTimeout(() => cells.forEach((c) => c.classList.remove('counted')), 800);
@@ -325,8 +320,7 @@ function roundDots() {
 function roundDone() {
   progress.addStar();
   celebrate(30);
-  const name = settings.get().childName;
-  say(`Hoera! Je hebt een ster verdiend${name ? `, ${name}` : ''}!`);
+  speak(phrases.roundDone());
   screen(el('main', { class: 'done-screen' },
     el('div', { class: 'big-star' }, '⭐'),
     el('h2', {}, 'Hoera!'),
@@ -397,7 +391,7 @@ async function parentScreen() {
 
     el('section', {},
       el('h3', {}, 'Favorieten'),
-      el('p', { class: 'small' }, 'Voeg dingen toe die hij leuk vindt: Bluey, Kai uit Ninjago, Chase, Elsa, zijn eigen Lego-poppetje. Maak een foto of kies een plaatje uit je fotobibliotheek. De eerste letter wordt vanzelf bepaald.'),
+      el('p', { class: 'small' }, 'Voeg dingen toe die hij leuk vindt: Bluey, Kai uit Ninjago, Chase, Elsa, zijn eigen Lego-poppetje. Maak een foto of kies een plaatje uit je fotobibliotheek. De eerste letter wordt vanzelf bepaald. Spreek daarna de naam in, dan zegt het spel hem met jouw stem.'),
       el('div', { class: 'fav-form' },
         favName,
         el('label', { class: 'file' }, '📷 Plaatje kiezen', favFile),
@@ -410,6 +404,10 @@ async function parentScreen() {
         favs.length ? favs.map((f) => el('div', { class: 'fav' },
           picture(f, 'fav-pic'),
           el('span', { class: 'fav-name' }, highlightFirst(f.name)),
+          el('div', { class: 'fav-audio' },
+            f.audio ? el('button', { class: 'play-name', 'aria-label': 'Afspelen', onclick: () => speak([{ name: f }]) }, '🔊') : null,
+            canRecord() ? recordButton(f) : null,
+          ),
           el('button', {
             class: 'remove', 'aria-label': `${f.name} verwijderen`,
             onclick: async () => { await favourites.remove(f.id); parentScreen(); },
@@ -434,6 +432,33 @@ async function parentScreen() {
       }, 'Voortgang wissen'),
     ),
   ));
+}
+
+// Record a favourite's name in a parent's own voice, so the game can say it.
+function recordButton(fav) {
+  let stopRec = null;
+  const btn = el('button', { class: 'record' }, fav.audio ? '🎤 Opnieuw' : '🎤 Naam inspreken');
+  btn.addEventListener('click', async () => {
+    if (!stopRec) {
+      try {
+        stopRec = await startRecording();
+      } catch {
+        btn.textContent = 'Geen toegang tot microfoon';
+        return;
+      }
+      btn.classList.add('recording');
+      btn.textContent = '⏹ Stop';
+      // Names are short; stop by itself after 4 seconds.
+      setTimeout(() => { if (stopRec) btn.click(); }, 4000);
+    } else {
+      const audio = await stopRec();
+      stopRec = null;
+      await favourites.put({ ...fav, audio });
+      speak([{ name: { ...fav, audio } }]);
+      parentScreen();
+    }
+  });
+  return btn;
 }
 
 // ---------- start ----------

@@ -1,0 +1,55 @@
+"""Generate a recording for every fixed phrase with a Piper voice.
+
+Usage:
+  node tools/list-phrases.mjs > /tmp/phrases.json
+  python tools/generate_audio.py /tmp/phrases.json path/to/voice.onnx [speaker_id]
+
+Needs `pip install piper-tts` and ffmpeg. Writes audio/*.mp3 and audio/index.json.
+Voices: https://huggingface.co/rhasspy/piper-voices (nl/...).
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import wave
+
+from piper import PiperVoice, SynthesisConfig
+
+phrases_file, model = sys.argv[1], sys.argv[2]
+speaker = int(sys.argv[3]) if len(sys.argv) > 3 else None
+out_dir = os.path.join(os.path.dirname(__file__), '..', 'audio')
+os.makedirs(out_dir, exist_ok=True)
+
+voice = PiperVoice.load(model)
+# A bit slower than normal speech, for young listeners.
+config = SynthesisConfig(speaker_id=speaker, length_scale=1.12)
+
+phrases = json.load(open(phrases_file, encoding='utf-8'))
+index = {}
+for text in phrases:
+    name = hashlib.sha1(text.encode('utf-8')).hexdigest()[:12] + '.mp3'
+    index[text] = name
+    target = os.path.join(out_dir, name)
+    if os.path.exists(target):
+        continue
+    with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
+        with wave.open(tmp.name, 'wb') as wav:
+            voice.synthesize_wav(text, wav, syn_config=config)
+        subprocess.run(
+            ['ffmpeg', '-loglevel', 'error', '-y', '-i', tmp.name,
+             # trim leading/trailing silence so sentence parts join up nicely
+             '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,'
+                    'silenceremove=start_periods=1:start_threshold=-50dB,areverse',
+             '-ac', '1', '-b:a', '64k', target],
+            check=True)
+
+# Remove clips that are no longer used.
+for f in os.listdir(out_dir):
+    if f.endswith('.mp3') and f not in index.values():
+        os.remove(os.path.join(out_dir, f))
+
+with open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8') as fh:
+    json.dump(index, fh, ensure_ascii=False, indent=1, sort_keys=True)
+print(f'{len(index)} phrases')

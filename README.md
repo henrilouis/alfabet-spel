@@ -14,7 +14,17 @@ Favorieten en voortgang worden alleen op het apparaat zelf bewaard.
 
 1. Open de app-link in Safari.
 2. Tik op Deel › **Zet op beginscherm**.
-3. Controleer dat er een Nederlandse stem is: Instellingen › Toegankelijkheid › Gesproken materiaal › Stemmen › Nederlands (een "Verbeterde" stem klinkt het mooist).
+3. Spreek bij Ouders › Favorieten de namen van je favorieten in. Wat niet is ingesproken, zegt de iPad zelf: installeer daarvoor een Nederlandse stem via Instellingen › Toegankelijkheid › Gesproken materiaal › Stemmen › Nederlands (kies een "Verbeterde" of "Premium" stem).
+
+## Stem
+
+Alle vaste zinnen staan als opname in `audio/`, gemaakt met de open-source stem [Piper](https://github.com/rhasspy/piper) (`nl_NL-ronnie-medium`). Alle zinnen staan in `js/phrases.js`. Na een wijziging daar, of om een andere stem te kiezen:
+
+```sh
+pip install piper-tts   # en ffmpeg
+node tools/list-phrases.mjs > /tmp/phrases.json
+python tools/generate_audio.py /tmp/phrases.json nl_NL-ronnie-medium.onnx
+```
 
 ## Hosten
 

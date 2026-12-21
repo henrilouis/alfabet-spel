@@ -1,0 +1,58 @@
+// Every sentence the app speaks is built here, so the recording generator
+// (tools/generate-audio) can make an audio clip for each one.
+// A "part" is either a string (played from a recording if there is one,
+// otherwise spoken by the device voice) or an item's name.
+import { ALPHABET, STARTER_WORDS, NUMBER_WORDS, PRAISE, RETRY, firstLetter } from './data.js';
+
+const L = (letter) => letter.toUpperCase();
+
+// Starter words get a whole sentence recorded; favourites get the sentence
+// around their (recorded) name.
+export const phrases = {
+  letterIntro: (letter, item) => item && !item.fav
+    ? [`${L(letter)}. ${L(letter)} van ${item.name}.`]
+    : item ? [`${L(letter)}. ${L(letter)} van`, { name: item }] : [`${L(letter)}.`],
+  whereStarts: (item) => item.fav
+    ? ['Waar begint', { name: item }, 'mee?']
+    : [`Waar begint ${item.name} mee?`],
+  correct: (praise, item) => item.fav
+    ? [praise, { name: item }, `begint met de ${L(item.letter)}.`]
+    : [praise, `${item.name} begint met de ${L(item.letter)}.`],
+  wrongLetter: (letter, retry) => [`Dat is de ${L(letter)}.`, retry],
+  howMany: () => ['Hoeveel zie je er?'],
+  count: (n) => [NUMBER_WORDS[n]],
+  rightNumber: (praise, n) => [praise, `Het zijn er ${NUMBER_WORDS[n]}.`],
+  wrongNumber: (n) => [`Dat is ${NUMBER_WORDS[n]}.`, 'Tel maar mee!'],
+  roundDone: () => ['Hoera! Je hebt een ster verdiend!'],
+};
+
+// All fixed strings, for the generator.
+export function allFixedPhrases() {
+  const out = new Set();
+  const add = (parts) => parts.forEach((p) => typeof p === 'string' && out.add(p));
+  const fav = { fav: true, name: 'x' };
+  for (const letter of ALPHABET) {
+    add(phrases.letterIntro(letter, null));
+    add(phrases.letterIntro(letter, fav));
+    add(phrases.correct('', { ...fav, letter }));
+    add(phrases.wrongLetter(letter, ''));
+  }
+  for (const w of STARTER_WORDS) {
+    const item = { name: w.word, letter: firstLetter(w.word) };
+    add(phrases.letterIntro(item.letter, item));
+    add(phrases.whereStarts(item));
+    add(phrases.correct('', item));
+  }
+  add(phrases.whereStarts(fav));
+  add(phrases.howMany());
+  for (let n = 1; n <= 10; n++) {
+    add(phrases.count(n));
+    add(phrases.rightNumber('', n));
+    add(phrases.wrongNumber(n));
+  }
+  add(phrases.roundDone());
+  PRAISE.forEach((p) => out.add(p));
+  RETRY.forEach((r) => out.add(r));
+  out.delete('');
+  return [...out];
+}
