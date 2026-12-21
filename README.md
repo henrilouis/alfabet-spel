@@ -18,12 +18,12 @@ Favorieten en voortgang worden alleen op het apparaat zelf bewaard.
 
 ## Stem
 
-Alle vaste zinnen staan als opname in `audio/`, gemaakt met de open-source stem [Piper](https://github.com/rhasspy/piper) (`nl_NL-ronnie-medium`). Alle zinnen staan in `js/phrases.js`. Na een wijziging daar, of om een andere stem te kiezen:
+Alle vaste zinnen staan als opname in `audio/`, gemaakt met de open-source stem [Piper](https://github.com/rhasspy/piper) (`nl_BE-nathalie-medium`). Alle zinnen staan in `js/phrases.js`. Na een wijziging daar, of om een andere stem te kiezen:
 
 ```sh
 pip install piper-tts   # en ffmpeg
 node tools/list-phrases.mjs > /tmp/phrases.json
-python tools/generate_audio.py /tmp/phrases.json nl_NL-ronnie-medium.onnx
+python tools/generate_audio.py /tmp/phrases.json nl_BE-nathalie-medium.onnx
 ```
 
 ## Hosten
