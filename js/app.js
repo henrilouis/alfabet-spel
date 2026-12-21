@@ -78,7 +78,7 @@ function celebrate(count = 14) {
 
 async function allItems() {
   const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
-  const starters = STARTER_WORDS.map((w) => ({ name: w.word, letter: firstLetter(w.word), emoji: w.emoji }));
+  const starters = STARTER_WORDS.map((w) => ({ name: w.word, letter: firstLetter(w.word), emoji: w.emoji, image: w.image }));
   return { favs, starters, all: [...favs, ...starters] };
 }
 

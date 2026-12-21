@@ -31,8 +31,13 @@ config = SynthesisConfig(speaker_id=speaker, length_scale=1.12)
 SPOKEN = {'W': 'Wee'}
 
 
+# Words the voice mispronounces, spelled the way they should sound.
+SPOKEN_WORDS = {'quad': 'kwad', 'iglo': 'ieglo'}
+
+
 def spoken(text):
-    return re.sub(r'\b([A-Z])\b', lambda m: SPOKEN.get(m.group(1), m.group(1)), text)
+    text = re.sub(r'\b([A-Z])\b', lambda m: SPOKEN.get(m.group(1), m.group(1)), text)
+    return re.sub(r'\w+', lambda m: SPOKEN_WORDS.get(m.group(0), m.group(0)), text)
 
 
 phrases = json.load(open(phrases_file, encoding='utf-8'))

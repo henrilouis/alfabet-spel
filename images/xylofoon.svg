@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>xylofoon</title>
+  <rect x="22" y="58" width="156" height="12" rx="6" fill="#8d5a2b" transform="rotate(-8 100 64)"/>
+  <rect x="22" y="138" width="156" height="12" rx="6" fill="#8d5a2b" transform="rotate(8 100 144)"/>
+  <g stroke="#2b2340" stroke-width="3">
+    <rect x="28" y="44" width="22" height="120" rx="6" fill="#ff5c5c"/>
+    <rect x="56" y="52" width="22" height="104" rx="6" fill="#ff9f43"/>
+    <rect x="84" y="60" width="22" height="88" rx="6" fill="#ffcf4a"/>
+    <rect x="112" y="68" width="22" height="72" rx="6" fill="#48c774"/>
+    <rect x="140" y="76" width="22" height="56" rx="6" fill="#4bb3fd"/>
+  </g>
+  <g fill="#fff" opacity=".9">
+    <circle cx="39" cy="56" r="4"/><circle cx="39" cy="152" r="4"/>
+    <circle cx="67" cy="63" r="4"/><circle cx="67" cy="145" r="4"/>
+    <circle cx="95" cy="70" r="4"/><circle cx="95" cy="138" r="4"/>
+    <circle cx="123" cy="77" r="4"/><circle cx="123" cy="131" r="4"/>
+    <circle cx="151" cy="84" r="4"/><circle cx="151" cy="124" r="4"/>
+  </g>
+  <g transform="rotate(35 150 40)">
+    <rect x="146" y="10" width="7" height="70" rx="3" fill="#c48a4a"/>
+    <circle cx="149.5" cy="10" r="11" fill="#9b7bff" stroke="#2b2340" stroke-width="3"/>
+  </g>
+</svg>
