@@ -123,6 +123,11 @@ h2 {
   z-index: 2;
 }
 
+.icon { display: inline-grid; place-items: center; }
+.icon svg { width: 32px; height: 32px; display: block; }
+.close .icon svg { width: 26px; height: 26px; }
+.back, .close { display: grid; place-items: center; padding: 0; }
+
 /* ---------- home ---------- */
 
 .home { justify-content: center; gap: 30px; }

@@ -45,8 +45,22 @@ export function picture(item, cls = 'picture') {
   return el('span', { class: `${cls} emoji`, 'aria-hidden': 'true' }, item.emoji);
 }
 
+// Simple line icons, drawn with the same thick black stroke as the borders.
+const ICONS = {
+  back: '<path d="M20 12H5M11 5l-7 7 7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+
+export function icon(name) {
+  const span = document.createElement('span');
+  span.className = 'icon';
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter">${ICONS[name]}</svg>`;
+  return span;
+}
+
 export function backButton(to) {
-  return el('button', { class: 'back', 'aria-label': 'Terug', onclick: to }, '⬅');
+  return el('button', { class: 'back', 'aria-label': 'Terug', onclick: to }, icon('back'));
 }
 
 export function screen(...children) {

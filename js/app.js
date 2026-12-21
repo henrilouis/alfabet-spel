@@ -5,7 +5,7 @@ import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
 import {
   pick, shuffle, weightedPick, el, showLetter, picture, screen, celebrate,
-  backButton as back,
+  backButton as back, icon,
 } from './ui.js';
 import { writeScreen } from './write.js';
 
@@ -92,7 +92,7 @@ function letterDetail(letter, all) {
 
   const overlay = el('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) overlay.remove(); } },
     el('div', { class: 'detail' },
-      el('button', { class: 'close', 'aria-label': 'Sluiten', onclick: () => overlay.remove() }, '✕'),
+      el('button', { class: 'close', 'aria-label': 'Sluiten', onclick: () => overlay.remove() }, icon('close')),
       el('div', { class: 'detail-letter', onclick: show },
         el('span', {}, letter.toUpperCase()), el('span', { class: 'lower' }, letter)),
       pic, word,
