@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, serve from cache, update in the background.
-const CACHE = 'alfabet-v5';
+const CACHE = 'alfabet-v6';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/speech.js', 'js/store.js', 'js/phrases.js', 'audio/index.json',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

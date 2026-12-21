@@ -9,6 +9,7 @@ Voices: https://huggingface.co/rhasspy/piper-voices (nl/...).
 """
 import hashlib
 import json
+import re
 import os
 import subprocess
 import sys
@@ -26,17 +27,26 @@ voice = PiperVoice.load(model)
 # A bit slower than normal speech, for young listeners.
 config = SynthesisConfig(speaker_id=speaker, length_scale=1.12)
 
+# Letters the voice says wrong on their own (it reads "W" as "vee").
+SPOKEN = {'W': 'Wee'}
+
+
+def spoken(text):
+    return re.sub(r'\b([A-Z])\b', lambda m: SPOKEN.get(m.group(1), m.group(1)), text)
+
+
 phrases = json.load(open(phrases_file, encoding='utf-8'))
 index = {}
 for text in phrases:
-    name = hashlib.sha1(text.encode('utf-8')).hexdigest()[:12] + '.mp3'
+    # The file name includes what is actually spoken, so a pronunciation fix regenerates it.
+    name = hashlib.sha1(spoken(text).encode('utf-8')).hexdigest()[:12] + '.mp3'
     index[text] = name
     target = os.path.join(out_dir, name)
     if os.path.exists(target):
         continue
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
         with wave.open(tmp.name, 'wb') as wav:
-            voice.synthesize_wav(text, wav, syn_config=config)
+            voice.synthesize_wav(spoken(text), wav, syn_config=config)
         subprocess.run(
             ['ffmpeg', '-loglevel', 'error', '-y', '-i', tmp.name,
              # trim leading/trailing silence so sentence parts join up nicely
