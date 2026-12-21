@@ -1,0 +1,444 @@
+import {
+  ALPHABET, LETTER_NAMES, STARTER_WORDS, COUNT_EMOJI, NUMBER_WORDS, PRAISE, RETRY, firstLetter,
+} from './data.js';
+import { say, hasDutchVoice } from './speech.js';
+import { favourites, settings, progress, resizeImage } from './store.js';
+
+const app = document.getElementById('app');
+const ROUND_LENGTH = 10;
+const NUMBER_QUESTIONS = new Set([3, 7]); // 0-based positions in a round
+
+// ---------- helpers ----------
+
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function weightedPick(items, weightOf) {
+  const weights = items.map(weightOf);
+  let r = Math.random() * weights.reduce((s, w) => s + w, 0);
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c != null) node.append(c.nodeType ? c : document.createTextNode(c));
+  }
+  return node;
+}
+
+function showLetter(letter) {
+  return settings.get().uppercase ? letter.toUpperCase() : letter;
+}
+
+function letterName(letter) {
+  return LETTER_NAMES[letter];
+}
+
+function picture(item, cls = 'picture') {
+  if (item.image) return el('img', { class: cls, src: item.image, alt: '' });
+  return el('span', { class: `${cls} emoji`, 'aria-hidden': 'true' }, item.emoji);
+}
+
+function backButton(to = home) {
+  return el('button', { class: 'back', 'aria-label': 'Terug', onclick: to }, '⬅');
+}
+
+function screen(...children) {
+  app.replaceChildren(...children);
+  window.scrollTo(0, 0);
+}
+
+function celebrate(count = 14) {
+  const layer = el('div', { class: 'confetti', 'aria-hidden': 'true' });
+  for (let i = 0; i < count; i++) {
+    const s = el('span', {}, pick(['⭐', '🎉', '✨', '🌟', '🎈']));
+    s.style.left = `${Math.random() * 100}%`;
+    s.style.animationDelay = `${Math.random() * 0.3}s`;
+    s.style.fontSize = `${2 + Math.random() * 2}rem`;
+    layer.append(s);
+  }
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), 1800);
+}
+
+async function allItems() {
+  const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
+  const starters = STARTER_WORDS.map((w) => ({ name: w.word, letter: firstLetter(w.word), emoji: w.emoji }));
+  return { favs, starters, all: [...favs, ...starters] };
+}
+
+// ---------- home ----------
+
+async function home() {
+  const s = settings.get();
+  const stars = progress.stars();
+  screen(
+    el('main', { class: 'home' },
+      el('h1', { class: 'title' }, ...'ALFABET'.split('').map((c, i) => el('span', { style: `--i:${i}` }, c))),
+      s.childName ? el('p', { class: 'hello' }, `Hoi ${s.childName}!`) : null,
+      el('div', { class: 'home-buttons' },
+        el('button', { class: 'big play', onclick: () => startRound() }, '▶', el('span', {}, 'Spelen')),
+        el('button', { class: 'big letters', onclick: lettersScreen }, 'Aa', el('span', {}, 'Letters')),
+      ),
+      el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
+      parentGate(),
+      hasDutchVoice() ? null : el('p', { class: 'hint' }, 'Tip voor ouders: er is geen Nederlandse stem gevonden op dit apparaat. Op de iPad: Instellingen › Toegankelijkheid › Gesproken materiaal › Stemmen › Nederlands.'),
+    ),
+  );
+}
+
+// Hold for 2 seconds so a child doesn't wander into the settings.
+function parentGate() {
+  let timer;
+  const btn = el('button', { class: 'parent-gate' }, 'Ouders (ingedrukt houden)');
+  const start = (e) => {
+    e.preventDefault();
+    btn.classList.add('holding');
+    timer = setTimeout(() => { btn.classList.remove('holding'); parentScreen(); }, 2000);
+  };
+  const stop = () => { clearTimeout(timer); btn.classList.remove('holding'); };
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointerleave', stop);
+  btn.addEventListener('pointercancel', stop);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  return btn;
+}
+
+// ---------- letter overview ----------
+
+async function lettersScreen() {
+  const { all } = await allItems();
+  const nameLetters = new Set(settings.get().childName.toLowerCase());
+  const grid = el('div', { class: 'letter-grid' },
+    ALPHABET.map((l) =>
+      el('button', {
+        class: `letter-tile${nameLetters.has(l) ? ' own' : ''}`,
+        onclick: () => letterDetail(l, all),
+      }, showLetter(l)),
+    ),
+  );
+  screen(el('main', { class: 'letters-screen' }, backButton(), el('h2', {}, 'Letters'), grid));
+}
+
+function letterDetail(letter, all) {
+  const matches = all.filter((i) => i.letter === letter);
+  // Favourites first, so his own things show up.
+  matches.sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+  let idx = 0;
+  const pic = el('div', { class: 'detail-picture' });
+  const word = el('p', { class: 'detail-word' });
+
+  const show = () => {
+    const item = matches[idx % matches.length];
+    pic.replaceChildren(item ? picture(item) : '');
+    word.replaceChildren(item ? highlightFirst(item.name) : '');
+    const name = letterName(letter);
+    say(item ? `${name}. ${name} van ${item.name}.` : name);
+  };
+
+  const overlay = el('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) overlay.remove(); } },
+    el('div', { class: 'detail' },
+      el('button', { class: 'close', 'aria-label': 'Sluiten', onclick: () => overlay.remove() }, '✕'),
+      el('div', { class: 'detail-letter', onclick: show },
+        el('span', {}, letter.toUpperCase()), el('span', { class: 'lower' }, letter)),
+      pic, word,
+      matches.length > 1 ? el('button', { class: 'next-word', onclick: () => { idx++; show(); } }, 'Nog een ▶') : null,
+    ),
+  );
+  document.body.append(overlay);
+  show();
+}
+
+function highlightFirst(name) {
+  return el('span', {}, el('b', {}, name.charAt(0)), name.slice(1));
+}
+
+// ---------- the game ----------
+
+let round = null;
+
+async function startRound() {
+  const items = await allItems();
+  round = { n: 0, items, recent: [] };
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (round.n >= ROUND_LENGTH) return roundDone();
+  const isNumber = settings.get().numberRounds && NUMBER_QUESTIONS.has(round.n);
+  round.n++;
+  if (isNumber) numberQuestion();
+  else letterQuestion();
+}
+
+function difficulty(key) {
+  const e = progress.get()[key];
+  if (!e) return 1.5; // new things come up fairly often
+  return Math.max(0.4, 1 + e.fout * 1.5 - e.goed * 0.25);
+}
+
+function letterQuestion() {
+  const { favs, all } = round.items;
+  const nameLetters = settings.get().childName.toLowerCase();
+  let candidates = all.filter((i) => i.letter && !round.recent.includes(i.name));
+  if (!candidates.length) candidates = all.filter((i) => i.letter);
+  // Half the time, pick one of his favourites when there are any.
+  if (favs.length && Math.random() < 0.5) {
+    const favCandidates = candidates.filter((i) => i.fav);
+    if (favCandidates.length) candidates = favCandidates;
+  }
+  const item = weightedPick(candidates, (i) =>
+    difficulty(`letter:${i.letter}`) * (nameLetters.includes(i.letter) ? 1.5 : 1));
+  round.recent = [...round.recent.slice(-5), item.name];
+
+  const others = shuffle(ALPHABET.filter((l) => l !== item.letter)).slice(0, 2);
+  const options = shuffle([item.letter, ...others]);
+  const prompt = `Waar begint ${item.name} mee?`;
+
+  const nameLine = el('p', { class: 'q-name hidden' }, highlightFirst(item.name));
+  const pic = el('button', { class: 'q-picture', 'aria-label': 'Nog een keer horen', onclick: () => say(prompt) }, picture(item));
+
+  let wrongTries = 0;
+  const buttons = options.map((l) => el('button', {
+    class: 'choice',
+    onclick: async (e) => {
+      const btn = e.currentTarget;
+      if (l === item.letter) {
+        progress.record(`letter:${l}`, wrongTries === 0);
+        buttons.forEach((b) => { b.disabled = true; });
+        btn.classList.add('right');
+        nameLine.classList.remove('hidden');
+        celebrate();
+        await say(`${pick(PRAISE)} ${item.name} begint met de ${letterName(l)}.`);
+        setTimeout(nextQuestion, 400);
+      } else {
+        wrongTries++;
+        btn.classList.add('wrong');
+        btn.disabled = true;
+        say(`Dat is de ${letterName(l)}. ${pick(RETRY)}`);
+      }
+    },
+  }, showLetter(l)));
+
+  screen(el('main', { class: 'question' },
+    backButton(),
+    roundDots(),
+    pic, nameLine,
+    el('div', { class: 'choices' }, buttons),
+  ));
+  say(prompt);
+}
+
+function numberQuestion() {
+  // 7, 8 and 9 are the tricky ones, so they come up much more often.
+  const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const target = weightedPick(numbers, (n) =>
+    ([7, 8, 9].includes(n) ? 3 : 1) * difficulty(`getal:${n}`));
+  const near = [target - 1, target + 1, 7, 8, 9].filter((n) => n >= 1 && n <= 10 && n !== target);
+  const others = shuffle([...new Set(near)]).slice(0, 2);
+  const options = shuffle([target, ...others]);
+
+  const favWithImage = round.items.favs.filter((f) => f.image);
+  const thing = favWithImage.length && Math.random() < 0.5
+    ? { image: pick(favWithImage).image }
+    : { emoji: pick(COUNT_EMOJI) };
+
+  // Lay things out in rows of five, like a ten-frame, so counting is easier.
+  const frame = el('div', { class: 'ten-frame', 'aria-label': `${target} dingen` });
+  for (let i = 0; i < 10; i++) {
+    const cell = el('div', { class: 'cell' });
+    if (i < target) cell.append(picture(thing, 'count-item'));
+    frame.append(cell);
+  }
+
+  const prompt = 'Hoeveel zie je er?';
+  let wrongTries = 0;
+  const buttons = options.map((n) => el('button', {
+    class: 'choice number',
+    onclick: async (e) => {
+      const btn = e.currentTarget;
+      if (n === target) {
+        progress.record(`getal:${n}`, wrongTries === 0);
+        buttons.forEach((b) => { b.disabled = true; });
+        btn.classList.add('right');
+        celebrate();
+        await countAloud(frame, target);
+        await say(`${pick(PRAISE)} Het zijn er ${NUMBER_WORDS[n]}.`);
+        setTimeout(nextQuestion, 400);
+      } else {
+        wrongTries++;
+        btn.classList.add('wrong');
+        btn.disabled = true;
+        say(`Dat is ${NUMBER_WORDS[n]}. Tel maar mee!`);
+        countAloud(frame, target, false);
+      }
+    },
+  }, String(n)));
+
+  screen(el('main', { class: 'question number-question' },
+    backButton(),
+    roundDots(),
+    el('button', { class: 'q-prompt', onclick: () => say(prompt) }, '🔢 Hoeveel?'),
+    frame,
+    el('div', { class: 'choices' }, buttons),
+  ));
+  say(prompt);
+}
+
+// Light up each item while counting; optionally speak along.
+async function countAloud(frame, target, speak = true) {
+  const cells = [...frame.querySelectorAll('.cell')].slice(0, target);
+  for (let i = 0; i < cells.length; i++) {
+    cells[i].classList.add('counted');
+    if (speak) await say(NUMBER_WORDS[i + 1], { rate: 1 });
+    else await new Promise((r) => setTimeout(r, 450));
+  }
+  setTimeout(() => cells.forEach((c) => c.classList.remove('counted')), 800);
+}
+
+function roundDots() {
+  return el('div', { class: 'dots', 'aria-label': `Vraag ${round.n} van ${ROUND_LENGTH}` },
+    Array.from({ length: ROUND_LENGTH }, (_, i) =>
+      el('span', { class: i < round.n - 1 ? 'done' : i === round.n - 1 ? 'now' : '' })));
+}
+
+function roundDone() {
+  progress.addStar();
+  celebrate(30);
+  const name = settings.get().childName;
+  say(`Hoera! Je hebt een ster verdiend${name ? `, ${name}` : ''}!`);
+  screen(el('main', { class: 'done-screen' },
+    el('div', { class: 'big-star' }, '⭐'),
+    el('h2', {}, 'Hoera!'),
+    el('p', { class: 'stars' }, `⭐ ${progress.stars()}`),
+    el('div', { class: 'home-buttons' },
+      el('button', { class: 'big play', onclick: () => startRound() }, '🔁', el('span', {}, 'Nog een keer')),
+      el('button', { class: 'big letters', onclick: home }, '🏠', el('span', {}, 'Klaar')),
+    ),
+  ));
+}
+
+// ---------- parent screen ----------
+
+async function parentScreen() {
+  const s = settings.get();
+  const favs = await favourites.all();
+
+  const nameInput = el('input', { type: 'text', value: s.childName, placeholder: 'bijv. Max', autocomplete: 'off' });
+  nameInput.addEventListener('change', () => settings.set({ childName: nameInput.value.trim() }));
+
+  const caseToggle = el('input', { type: 'checkbox' });
+  caseToggle.checked = s.uppercase;
+  caseToggle.addEventListener('change', () => settings.set({ uppercase: caseToggle.checked }));
+
+  const numToggle = el('input', { type: 'checkbox' });
+  numToggle.checked = s.numberRounds;
+  numToggle.addEventListener('change', () => settings.set({ numberRounds: numToggle.checked }));
+
+  // Add a favourite
+  const favName = el('input', { type: 'text', placeholder: 'Naam, bijv. Bluey', autocomplete: 'off' });
+  const favFile = el('input', { type: 'file', accept: 'image/*' });
+  const favEmoji = el('input', { type: 'text', placeholder: 'of een emoji', class: 'emoji-input', maxlength: 4 });
+  const preview = el('div', { class: 'fav-preview' });
+  const status = el('p', { class: 'status' });
+  let imageData = null;
+
+  favFile.addEventListener('change', async () => {
+    const f = favFile.files[0];
+    if (!f) return;
+    imageData = await resizeImage(f);
+    preview.replaceChildren(el('img', { src: imageData, alt: '' }));
+  });
+
+  const addFav = async () => {
+    const name = favName.value.trim();
+    const letter = firstLetter(name);
+    if (!name || !letter) { status.textContent = 'Vul een naam in die met een letter begint.'; return; }
+    if (!imageData && !favEmoji.value.trim()) { status.textContent = 'Kies een plaatje of vul een emoji in.'; return; }
+    await favourites.add({ name, letter, image: imageData, emoji: imageData ? null : favEmoji.value.trim() });
+    parentScreen();
+  };
+
+  const progressEntries = Object.entries(progress.get())
+    .map(([k, v]) => ({ k, ...v }))
+    .sort((a, b) => b.fout - a.fout || a.k.localeCompare(b.k));
+
+  screen(el('main', { class: 'parent' },
+    backButton(),
+    el('h2', {}, 'Voor ouders'),
+
+    el('section', {},
+      el('h3', {}, 'Instellingen'),
+      el('label', {}, 'Naam van je kind ', nameInput),
+      el('p', { class: 'small' }, 'De letters van zijn naam komen vaker voor en zijn gemarkeerd bij Letters.'),
+      el('label', { class: 'check' }, caseToggle, ' Hoofdletters gebruiken (uit = kleine letters, zoals op school)'),
+      el('label', { class: 'check' }, numToggle, ' Telrondes tussendoor (vaker 7, 8 en 9)'),
+    ),
+
+    el('section', {},
+      el('h3', {}, 'Favorieten'),
+      el('p', { class: 'small' }, 'Voeg dingen toe die hij leuk vindt: Bluey, Kai uit Ninjago, Chase, Elsa, zijn eigen Lego-poppetje. Maak een foto of kies een plaatje uit je fotobibliotheek. De eerste letter wordt vanzelf bepaald.'),
+      el('div', { class: 'fav-form' },
+        favName,
+        el('label', { class: 'file' }, '📷 Plaatje kiezen', favFile),
+        favEmoji,
+        preview,
+        el('button', { class: 'add', onclick: addFav }, 'Toevoegen'),
+      ),
+      status,
+      el('div', { class: 'fav-list' },
+        favs.length ? favs.map((f) => el('div', { class: 'fav' },
+          picture(f, 'fav-pic'),
+          el('span', { class: 'fav-name' }, highlightFirst(f.name)),
+          el('button', {
+            class: 'remove', 'aria-label': `${f.name} verwijderen`,
+            onclick: async () => { await favourites.remove(f.id); parentScreen(); },
+          }, '🗑'),
+        )) : el('p', { class: 'small' }, 'Nog geen favorieten.'),
+      ),
+    ),
+
+    el('section', {},
+      el('h3', {}, 'Voortgang'),
+      el('p', {}, `Verdiende sterren: ${progress.stars()}`),
+      progressEntries.length
+        ? el('table', { class: 'progress' },
+          el('tr', {}, el('th', {}, ''), el('th', {}, 'goed'), el('th', {}, 'fout')),
+          progressEntries.map((e) => el('tr', {},
+            el('td', {}, e.k.startsWith('letter:') ? `letter ${e.k.slice(7).toUpperCase()}` : `getal ${e.k.slice(6)}`),
+            el('td', {}, String(e.goed)), el('td', {}, String(e.fout)))))
+        : el('p', { class: 'small' }, 'Nog niet gespeeld.'),
+      el('button', {
+        class: 'reset',
+        onclick: () => { if (confirm('Voortgang en sterren wissen?')) { progress.reset(); parentScreen(); } },
+      }, 'Voortgang wissen'),
+    ),
+  ));
+}
+
+// ---------- start ----------
+
+home();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
