@@ -13,7 +13,10 @@ function score(v) {
   let s = 0;
   if (v.lang.toLowerCase() === 'nl-nl') s += 2;
   if (v.localService) s += 1;
-  if (/enhanced|premium|siri/i.test(v.name)) s += 2;
+  // On iPad, downloaded "Verbeterd"/"Premium" voices sound far better than the default.
+  const id = `${v.name} ${v.voiceURI}`;
+  if (/premium/i.test(id)) s += 4;
+  else if (/enhanced|verbeterd|siri|neural|natural|online/i.test(id)) s += 3;
   return s;
 }
 

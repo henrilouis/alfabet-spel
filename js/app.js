@@ -1,5 +1,5 @@
 import {
-  ALPHABET, LETTER_NAMES, STARTER_WORDS, COUNT_EMOJI, NUMBER_WORDS, PRAISE, RETRY, firstLetter,
+  ALPHABET, STARTER_WORDS, COUNT_EMOJI, NUMBER_WORDS, PRAISE, RETRY, firstLetter,
 } from './data.js';
 import { say, hasDutchVoice } from './speech.js';
 import { favourites, settings, progress, resizeImage } from './store.js';
@@ -48,8 +48,9 @@ function showLetter(letter) {
   return settings.get().uppercase ? letter.toUpperCase() : letter;
 }
 
+// Speak the capital letter itself: voices read "oo" or "aa" as two letters.
 function letterName(letter) {
-  return LETTER_NAMES[letter];
+  return letter.toUpperCase();
 }
 
 function picture(item, cls = 'picture') {
