@@ -24,6 +24,10 @@ export const phrases = {
   rightNumber: (praise, n) => [praise, `Het zijn er ${NUMBER_WORDS[n]}.`],
   wrongNumber: (n) => [`Dat is ${NUMBER_WORDS[n]}.`, 'Tel maar mee!'],
   roundDone: () => ['Hoera! Je hebt een ster verdiend!'],
+  writeStart: (letter) => [`${L(letter)}.`, 'Begin bij de groene stip.'],
+  writeRetry: () => ['Begin bij de groene stip.'],
+  writeMemory: (praise) => [praise, 'Nu uit je hoofd!'],
+  writeDone: (praise, letter) => [praise, `Je kunt de ${L(letter)} schrijven!`],
 };
 
 // All fixed strings, for the generator.
@@ -36,7 +40,11 @@ export function allFixedPhrases() {
     add(phrases.letterIntro(letter, fav));
     add(phrases.correct('', { ...fav, letter }));
     add(phrases.wrongLetter(letter, ''));
+    add(phrases.writeStart(letter));
+    add(phrases.writeDone('', letter));
   }
+  add(phrases.writeRetry());
+  add(phrases.writeMemory(''));
   for (const w of STARTER_WORDS) {
     const item = { name: w.word, letter: firstLetter(w.word) };
     add(phrases.letterIntro(item.letter, item));

@@ -3,78 +3,17 @@ import {
 } from './data.js';
 import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
+import {
+  pick, shuffle, weightedPick, el, showLetter, picture, screen, celebrate,
+  backButton as back,
+} from './ui.js';
+import { writeScreen } from './write.js';
+
+const backButton = (to = home) => back(to);
 import { favourites, settings, progress, resizeImage } from './store.js';
 
-const app = document.getElementById('app');
 const ROUND_LENGTH = 10;
 const NUMBER_QUESTIONS = new Set([3, 7]); // 0-based positions in a round
-
-// ---------- helpers ----------
-
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function weightedPick(items, weightOf) {
-  const weights = items.map(weightOf);
-  let r = Math.random() * weights.reduce((s, w) => s + w, 0);
-  for (let i = 0; i < items.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return items[i];
-  }
-  return items[items.length - 1];
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') node.className = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  for (const c of children.flat()) {
-    if (c != null) node.append(c.nodeType ? c : document.createTextNode(c));
-  }
-  return node;
-}
-
-function showLetter(letter) {
-  return settings.get().uppercase ? letter.toUpperCase() : letter;
-}
-
-function picture(item, cls = 'picture') {
-  if (item.image) return el('img', { class: cls, src: item.image, alt: '' });
-  return el('span', { class: `${cls} emoji`, 'aria-hidden': 'true' }, item.emoji);
-}
-
-function backButton(to = home) {
-  return el('button', { class: 'back', 'aria-label': 'Terug', onclick: to }, '⬅');
-}
-
-function screen(...children) {
-  app.replaceChildren(...children);
-  window.scrollTo(0, 0);
-}
-
-function celebrate(count = 14) {
-  const layer = el('div', { class: 'confetti', 'aria-hidden': 'true' });
-  for (let i = 0; i < count; i++) {
-    const s = el('span', {}, pick(['⭐', '🎉', '✨', '🌟', '🎈']));
-    s.style.left = `${Math.random() * 100}%`;
-    s.style.animationDelay = `${Math.random() * 0.3}s`;
-    s.style.fontSize = `${2 + Math.random() * 2}rem`;
-    layer.append(s);
-  }
-  document.body.append(layer);
-  setTimeout(() => layer.remove(), 1800);
-}
 
 async function allItems() {
   const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
@@ -94,6 +33,7 @@ async function home() {
       el('div', { class: 'home-buttons' },
         el('button', { class: 'big play', onclick: () => startRound() }, '▶', el('span', {}, 'Spelen')),
         el('button', { class: 'big letters', onclick: lettersScreen }, 'Aa', el('span', {}, 'Letters')),
+        el('button', { class: 'big write', onclick: () => writeScreen(home) }, '✏️', el('span', {}, 'Schrijven')),
       ),
       el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
       parentGate(),
@@ -423,7 +363,7 @@ async function parentScreen() {
         ? el('table', { class: 'progress' },
           el('tr', {}, el('th', {}, ''), el('th', {}, 'goed'), el('th', {}, 'fout')),
           progressEntries.map((e) => el('tr', {},
-            el('td', {}, e.k.startsWith('letter:') ? `letter ${e.k.slice(7).toUpperCase()}` : `getal ${e.k.slice(6)}`),
+            el('td', {}, progressLabel(e.k)),
             el('td', {}, String(e.goed)), el('td', {}, String(e.fout)))))
         : el('p', { class: 'small' }, 'Nog niet gespeeld.'),
       el('button', {
@@ -459,6 +399,13 @@ function recordButton(fav) {
     }
   });
   return btn;
+}
+
+function progressLabel(key) {
+  const [kind, value] = key.split(':');
+  if (kind === 'letter') return `letter ${value.toUpperCase()}`;
+  if (kind === 'schrijf') return `schrijven ${value.toUpperCase()}`;
+  return `getal ${value}`;
 }
 
 // ---------- start ----------

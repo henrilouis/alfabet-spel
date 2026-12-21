@@ -83,7 +83,7 @@ h2 { font-size: 2.4rem; margin: 8px 0 20px; }
 .home-buttons { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
 
 .big {
-  width: min(42vw, 260px);
+  width: min(28vw, 240px);
   aspect-ratio: 1;
   border-radius: var(--radius);
   font-size: clamp(3rem, 10vw, 5.5rem);
@@ -100,6 +100,7 @@ h2 { font-size: 2.4rem; margin: 8px 0 20px; }
 .big:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.15); }
 .big.play { background: var(--green); color: white; }
 .big.letters { background: var(--blue); color: white; }
+.big.write { background: var(--purple); color: white; }
 
 .stars { font-size: 2rem; font-weight: 800; margin: 0; }
 
@@ -253,6 +254,25 @@ h2 { font-size: 2.4rem; margin: 8px 0 20px; }
 .ten-frame .cell.counted { background: var(--yellow); transform: scale(1.1); }
 .count-item { width: 85%; height: 85%; object-fit: cover; border-radius: 12px; }
 .count-item.emoji { font-size: clamp(2.2rem, 8vw, 4rem); width: auto; height: auto; }
+
+/* ---------- writing ---------- */
+
+.letter-tile { position: relative; }
+.tile-star { position: absolute; top: 4px; right: 6px; font-size: 1.1rem; }
+.write-screen { justify-content: center; gap: 14px; }
+.write-canvas {
+  background: white;
+  border-radius: 28px;
+  box-shadow: 0 8px 0 rgba(0,0,0,.08);
+  touch-action: none;
+}
+.write-stars { display: flex; gap: 8px; font-size: 2.2rem; min-height: 2.6rem; }
+.write-stars span { filter: grayscale(1); opacity: .3; transition: all .3s; }
+.write-stars span.on { filter: none; opacity: 1; animation: pop .4s; }
+.write-controls { display: flex; gap: 14px; }
+.pill { background: white; padding: 14px 24px; border-radius: 999px; font-size: 1.4rem; font-weight: 700; box-shadow: 0 5px 0 rgba(0,0,0,.1); }
+.pill.next { background: var(--green); color: white; }
+.pill.hidden { display: none; }
 
 /* ---------- done ---------- */
 
