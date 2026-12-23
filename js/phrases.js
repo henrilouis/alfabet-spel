@@ -31,6 +31,9 @@ export const phrases = {
   spellDone: (praise, item) => item.fav
     ? [praise, { name: item }]
     : [praise, `Je hebt ${item.name} geschreven!`],
+  sumAsk: ({ a, b, op }) => [`Hoeveel is ${NUMBER_WORDS[a]} ${op === '+' ? 'plus' : 'min'} ${NUMBER_WORDS[b]}?`],
+  sumRight: (praise, { a, b, op, answer }) =>
+    [praise, `${NUMBER_WORDS[a]} ${op === '+' ? 'plus' : 'min'} ${NUMBER_WORDS[b]} is ${NUMBER_WORDS[answer]}.`],
   // For writing, `char` is a letter or a digit.
   writeStart: (char) => [isDigit(char) ? `${NUMBER_WORDS[char]}.` : `${L(char)}.`, 'Begin bij de groene stip.'],
   writeRetry: () => ['Begin bij de groene stip.'],
@@ -74,6 +77,18 @@ export function allFixedPhrases() {
     add(phrases.wrongNumber(n));
   }
   add(phrases.roundDone());
+  for (let a = 1; a <= 10; a++) {
+    for (let b = 1; b <= 10; b++) {
+      if (a + b <= 10) {
+        add(phrases.sumAsk({ a, b, op: '+' }));
+        add(phrases.sumRight('', { a, b, op: '+', answer: a + b }));
+      }
+      if (b < a) {
+        add(phrases.sumAsk({ a, b, op: '-' }));
+        add(phrases.sumRight('', { a, b, op: '-', answer: a - b }));
+      }
+    }
+  }
   PRAISE.forEach((p) => out.add(p));
   RETRY.forEach((r) => out.add(r));
   out.delete('');

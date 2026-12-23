@@ -9,6 +9,7 @@ import {
 } from './ui.js';
 import { writeScreen } from './write.js';
 import { startSpellRound } from './spell.js';
+import { startMathRound } from './math.js';
 
 const backButton = (to = home) => back(to);
 import { favourites, settings, progress, resizeImage } from './store.js';
@@ -36,6 +37,7 @@ async function home() {
         el('button', { class: 'big letters', onclick: lettersScreen }, el('span', { class: 'glyph' }, 'Aa'), el('span', {}, 'Letters')),
         el('button', { class: 'big write', onclick: () => writeScreen(home) }, icon('pencil'), el('span', {}, 'Schrijven')),
         el('button', { class: 'big words', onclick: () => startSpellRound(home) }, icon('keyboard'), el('span', {}, 'Woorden')),
+        el('button', { class: 'big math', onclick: () => startMathRound(home) }, icon('math'), el('span', {}, 'Rekenen')),
       ),
       el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
       parentGate(),
@@ -310,6 +312,10 @@ async function parentScreen() {
   caseToggle.checked = s.uppercase;
   caseToggle.addEventListener('change', () => settings.set({ uppercase: caseToggle.checked }));
 
+  const minusToggle = el('input', { type: 'checkbox' });
+  minusToggle.checked = s.minus;
+  minusToggle.addEventListener('change', () => settings.set({ minus: minusToggle.checked }));
+
   const numToggle = el('input', { type: 'checkbox' });
   numToggle.checked = s.numberRounds;
   numToggle.addEventListener('change', () => settings.set({ numberRounds: numToggle.checked }));
@@ -352,6 +358,7 @@ async function parentScreen() {
       el('p', { class: 'small' }, 'De letters van zijn naam komen vaker voor en zijn gemarkeerd bij Letters.'),
       el('label', { class: 'check' }, caseToggle, ' Hoofdletters gebruiken (uit = kleine letters, zoals op school)'),
       el('label', { class: 'check' }, numToggle, ' Telrondes tussendoor (vaker 7, 8 en 9)'),
+      el('label', { class: 'check' }, minusToggle, ' Rekenen: ook minsommen (anders alleen plus)'),
     ),
 
     el('section', {},
@@ -436,6 +443,7 @@ function progressLabel(key) {
   if (kind === 'letter') return `letter ${value.toUpperCase()}`;
   if (kind === 'schrijf') return `schrijven ${value}`;
   if (kind === 'woord') return `woord ${value}`;
+  if (kind === 'som') return `som ${value.replace('-', ' − ').replace('+', ' + ')}`;
   return `getal ${value}`;
 }
 

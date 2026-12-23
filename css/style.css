@@ -171,10 +171,10 @@ h2 {
   margin: 0;
 }
 
-.home-buttons { display: flex; gap: clamp(16px, 2.5vw, 28px); flex-wrap: wrap; justify-content: center; }
+.home-buttons { display: flex; gap: clamp(12px, 2vw, 28px); flex-wrap: wrap; justify-content: center; }
 
 .big {
-  width: min(20vw, 210px);
+  width: min(16.5vw, 190px);
   aspect-ratio: 1;
   border-radius: var(--radius);
   font-size: clamp(3rem, 9vw, 5rem);
@@ -197,6 +197,7 @@ h2 {
 .big.letters { background: var(--blue); font-family: var(--font-letter); }
 .big.write { background: var(--purple); }
 .big.words { background: var(--orange); }
+.big.math { background: var(--pink); }
 
 .stars {
   font-family: var(--font-display);
@@ -463,6 +464,45 @@ h2 {
 }
 .pill.next { background: var(--green); }
 .pill.hidden { display: none; }
+
+/* ---------- maths ---------- */
+
+.sum-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7vw, 4rem);
+  line-height: 1;
+}
+.sum-num, .sum-answer {
+  display: grid;
+  place-items: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 .15em;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  background: var(--white);
+}
+.sum-num.a { background: #ffd0e5; }
+.sum-num.b { background: #cdeeff; }
+.sum-answer { background: var(--yellow); }
+.sum-answer.filled { background: var(--green); animation: pop .4s; }
+.sum-frame .cell.group-a { background: #ffd0e5; }
+.sum-frame .cell.group-b { background: #cdeeff; }
+.sum-frame .cell.taken { position: relative; opacity: .45; }
+.sum-frame .cell.taken::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  background:
+    linear-gradient(45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, var(--ink) 44% 56%, transparent 56%);
+}
+.sum-frame .cell.counted { background: var(--yellow); }
 
 /* ---------- spelling ---------- */
 

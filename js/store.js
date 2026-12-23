@@ -35,7 +35,7 @@ const PROGRESS_KEY = 'alfabet-spel:voortgang';
 
 export const settings = {
   get() {
-    const defaults = { childName: '', uppercase: true, numberRounds: true };
+    const defaults = { childName: '', uppercase: true, numberRounds: true, minus: false };
     try {
       return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
     } catch {
