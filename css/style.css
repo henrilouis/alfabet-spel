@@ -141,7 +141,7 @@ h2 {
 .title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(2.6rem, 8vw, 4.8rem);
+  font-size: clamp(1.8rem, 8vw, 4.8rem);
   margin: 0;
   display: flex;
   gap: clamp(4px, 1vw, 10px);
@@ -224,6 +224,29 @@ h2 {
   border-color: var(--ink);
   background: linear-gradient(90deg, var(--yellow) 0 0) no-repeat left / 0 100%;
   animation: fill 2s linear forwards;
+}
+
+/* Tablets held upright: two rows of bigger buttons. */
+@media (min-width: 641px) and (max-width: 1050px) {
+  .big { width: min(28vw, 230px); }
+}
+
+/* Phones: game buttons as a list, icon on the left and the name next to it. */
+@media (max-width: 640px) {
+  .home { gap: 22px; }
+  .home-buttons { flex-direction: column; flex-wrap: nowrap; width: min(100%, 420px); gap: 16px; }
+  .big {
+    width: 100%;
+    aspect-ratio: auto;
+    height: 78px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 0 20px;
+    font-size: 2.4rem;
+  }
+  .big .icon, .big .glyph { width: 1.3em; height: 1.1em; }
+  .big > span:not(.icon):not(.glyph) { font-size: 1.3rem; }
 }
 
 /* ---------- letter grid ---------- */
