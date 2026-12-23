@@ -485,25 +485,25 @@ h2 {
 .slot.now { background: var(--yellow); box-shadow: var(--shadow-sm); transform: translateY(-4px); }
 .slot.filled { background: var(--green); }
 .slot.ghost { color: rgba(17, 17, 17, .3); }
-.keyboard {
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  gap: clamp(8px, 1.4vw, 14px);
-  width: min(100%, 860px);
+.slot.wrong { background: var(--red); animation: shake .4s; }
+.type-button { background: var(--yellow); }
+body.typing .type-button { visibility: hidden; }
+/* hidden field that receives the iPad keyboard; 16px stops Safari zooming in */
+.type-field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+  border: 0;
+  padding: 0;
 }
-.key {
-  aspect-ratio: 1;
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
-  line-height: 1;
-  border: var(--border);
-  box-shadow: var(--shadow-sm);
-  transition: transform .08s, box-shadow .08s;
-}
-.key:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
-.key.wrong { background: var(--red); animation: shake .4s; }
-.key.hint { background: var(--yellow); animation: pulse 1s infinite; }
+/* the keyboard covers the bottom half: keep everything near the top */
+body.typing .spell-screen { justify-content: flex-start; gap: 16px; padding-top: 16px; }
+body.typing .q-picture.small .picture { width: min(150px, 30vw); height: min(150px, 30vw); }
+body.typing .q-picture.small .picture.emoji { font-size: min(115px, 22vw); line-height: min(150px, 30vw); }
 
 /* ---------- done ---------- */
 

@@ -1,11 +1,11 @@
 // Spelling whole words: see a picture, hear the word, type it letter by
-// letter on the on-screen keyboard (or a real keyboard).
+// letter with the iPad's keyboard (or a real keyboard).
 import { ALPHABET, STARTER_WORDS, PRAISE, firstLetter } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { favourites, progress } from './store.js';
 import {
-  el, screen, backButton, picture, celebrate, pick, shuffle, roundDots, rewardScreen, showLetter,
+  el, screen, backButton, picture, celebrate, pick, shuffle, roundDots, rewardScreen, showLetter, icon,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -13,6 +13,35 @@ const MAX_LENGTH = 5; // short words for now
 const DECK_KEY = 'alfabet-spel:woorden';
 
 // Words he can spell with the 26 letters: no accents (pinguïn) or spaces.
+// One hidden text field, kept for the whole round, receives the iPad's own
+// keyboard. It stays focused between words so the keyboard stays open.
+let input = null;
+let currentPress = null;
+
+function typingField() {
+  if (input) return input;
+  input = document.createElement('input');
+  Object.assign(input, { type: 'text', className: 'type-field', autocomplete: 'off', spellcheck: false });
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('autocapitalize', 'none');
+  input.setAttribute('enterkeyhint', 'done');
+  input.setAttribute('aria-label', 'Typ het woord');
+  input.addEventListener('input', () => {
+    const typed = input.value;
+    input.value = '';
+    for (const ch of typed.toLowerCase()) if (ALPHABET.includes(ch)) currentPress?.(ch);
+  });
+  input.addEventListener('focus', () => document.body.classList.add('typing'));
+  input.addEventListener('blur', () => document.body.classList.remove('typing'));
+  document.body.append(input);
+  return input;
+}
+
+function stopTyping() {
+  currentPress = null;
+  input?.blur();
+}
+
 const spellable = (name, max) => /^[a-z]+$/i.test(name) && name.length <= max;
 
 async function wordPool() {
@@ -46,7 +75,10 @@ export async function startSpellRound(goHome) {
   const words = drawWords(pool, ROUND_SIZE);
   let i = 0;
   const next = () => {
-    if (i >= words.length) return rewardScreen(() => startSpellRound(goHome), goHome);
+    if (i >= words.length) {
+      stopTyping();
+      return rewardScreen(() => startSpellRound(goHome), goHome);
+    }
     spellWord(words[i], i + 1, words.length, next, goHome);
     i++;
   };
@@ -59,13 +91,10 @@ function spellWord(item, n, total, next, goHome) {
   let wrongHere = 0;
   let finished = false;
 
+  const field = typingField();
   const slots = [...word].map(() => el('span', { class: 'slot' }));
-  const keys = new Map();
-  const keyboard = el('div', { class: 'keyboard' }, ALPHABET.map((l) => {
-    const k = el('button', { class: 'key', onclick: () => press(l) }, showLetter(l));
-    keys.set(l, k);
-    return k;
-  }));
+  const focusField = () => field.focus();
+  const typeButton = el('button', { class: 'pill type-button', onclick: focusField }, icon('keyboard'), 'Tik hier om te typen');
 
   function markCurrent() {
     slots.forEach((s, i) => s.classList.toggle('now', i === pos && !finished));
@@ -73,12 +102,10 @@ function spellWord(item, n, total, next, goHome) {
 
   function press(l) {
     if (finished) return;
-    const key = keys.get(l);
     if (l === word[pos]) {
       slots[pos].textContent = showLetter(l);
-      slots[pos].classList.remove('ghost');
+      slots[pos].classList.remove('ghost', 'wrong');
       slots[pos].classList.add('filled');
-      keys.forEach((k) => k.classList.remove('hint'));
       pos++;
       wrongHere = 0;
       if (pos === word.length) return done();
@@ -86,16 +113,16 @@ function spellWord(item, n, total, next, goHome) {
       markCurrent();
     } else {
       wrongHere++;
-      key.classList.remove('wrong');
-      void key.offsetWidth; // restart the shake animation
-      key.classList.add('wrong');
-      setTimeout(() => key.classList.remove('wrong'), 700);
+      const slot = slots[pos];
+      slot.classList.remove('wrong');
+      void slot.offsetWidth; // restart the shake animation
+      slot.classList.add('wrong');
+      setTimeout(() => slot.classList.remove('wrong'), 600);
       speak(phrases.wrongLetter(l, ''));
       // After two misses, show which letter comes next.
       if (wrongHere >= 2) {
         slots[pos].textContent = showLetter(word[pos]);
         slots[pos].classList.add('ghost');
-        keys.get(word[pos]).classList.add('hint');
       }
     }
   }
@@ -109,17 +136,13 @@ function spellWord(item, n, total, next, goHome) {
     setTimeout(leave(next), 600);
   }
 
-  const onKey = (e) => {
-    const l = e.key?.toLowerCase();
-    if (l && l.length === 1 && ALPHABET.includes(l)) press(l);
-  };
-  document.addEventListener('keydown', onKey);
+  currentPress = press;
 
   let left = false;
   const leave = (to) => () => {
     if (left) return;
     left = true;
-    document.removeEventListener('keydown', onKey);
+    if (to !== next) stopTyping();
     to();
   };
 
@@ -128,9 +151,12 @@ function spellWord(item, n, total, next, goHome) {
     backButton(leave(goHome)),
     roundDots(n, total),
     el('button', { class: 'q-picture small', 'aria-label': 'Nog een keer horen', onclick: () => speak(prompt) }, picture(item)),
-    el('div', { class: 'slots' }, slots),
-    keyboard,
+    el('div', { class: 'slots', onclick: focusField }, slots),
+    typeButton,
   ));
   markCurrent();
   speak(prompt);
+  // Keeps the keyboard open from the previous word; on the first word the
+  // iPad only opens it after a tap on the button.
+  focusField();
 }

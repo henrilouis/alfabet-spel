@@ -32,7 +32,7 @@ SPOKEN = {'W': 'Wee'}
 
 
 # Words the voice mispronounces, spelled the way they should sound.
-SPOKEN_WORDS = {'quad': 'kwad', 'iglo': 'ieglo'}
+SPOKEN_WORDS = {'quad': 'kwad', 'iglo': 'ieglo', 'ufo': 'oefo', 'pizza': 'pietsa'}
 
 
 def spoken(text):
