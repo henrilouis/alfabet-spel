@@ -23,13 +23,15 @@ Favorieten en voortgang worden alleen op het apparaat zelf bewaard.
 
 ## Stem
 
-Alle vaste zinnen staan als opname in `audio/`, gemaakt met de open-source stem [Piper](https://github.com/rhasspy/piper) (`nl_BE-nathalie-medium`). Alle zinnen staan in `js/phrases.js`. Na een wijziging daar, of om een andere stem te kiezen:
+Alle vaste zinnen staan als opname in `audio/`, gemaakt met Google Cloud Text-to-Speech (`nl-NL-Chirp3-HD-Sulafat`). Alle zinnen staan in `js/phrases.js`. Na een wijziging daar, of om een andere stem te kiezen:
 
 ```sh
-pip install piper-tts   # en ffmpeg
+export GOOGLE_TTS_KEY=...   # zet de sleutel nooit in de repo; ffmpeg is ook nodig
 node tools/list-phrases.mjs > /tmp/phrases.json
-python tools/generate_audio.py /tmp/phrases.json nl_BE-nathalie-medium.onnx
+python tools/generate_audio_google.py all /tmp/phrases.json nl-NL-Chirp3-HD-Sulafat
 ```
+
+Alleen nieuwe of gewijzigde zinnen worden opnieuw opgenomen. Zonder Google-account kan het ook met de open-source stem [Piper](https://github.com/rhasspy/piper), via `tools/generate_audio.py`.
 
 ## Hosten
 
