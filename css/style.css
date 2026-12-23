@@ -514,6 +514,9 @@ h2 {
 .sum-num.b { background: #cdeeff; }
 .sum-answer { background: var(--yellow); }
 .sum-answer.filled { background: var(--green); animation: pop .4s; }
+.sum-frame.hidden { display: none; }
+.pill.hint-button { background: var(--yellow); font-size: 1.4rem; padding: 14px 28px; }
+.sum-frame:not(.hidden) { animation: pop .3s; }
 .sum-frame .cell.group-a { background: #ffd0e5; }
 .sum-frame .cell.group-b { background: #cdeeff; }
 .sum-frame .cell.taken { position: relative; opacity: .45; }

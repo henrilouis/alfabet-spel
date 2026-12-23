@@ -5,7 +5,7 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
 import {
-  el, screen, backButton, picture, celebrate, pick, shuffle, weightedPick, roundDots, rewardScreen,
+  el, screen, backButton, picture, celebrate, pick, shuffle, weightedPick, roundDots, rewardScreen, icon,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -30,7 +30,15 @@ function difficulty(sum) {
   return base * ([7, 8, 9].includes(sum.answer) ? 2 : 1);
 }
 
+// Minus used to be off by default; turn it on once for everyone (Harry's choice).
+function migrateMinus() {
+  if (localStorage.getItem('alfabet-spel:min-aan')) return;
+  settings.set({ minus: true });
+  localStorage.setItem('alfabet-spel:min-aan', '1');
+}
+
 export function startMathRound(goHome) {
+  migrateMinus();
   const pool = allSums(settings.get().minus);
   const sums = [];
   while (sums.length < ROUND_SIZE) {
@@ -53,7 +61,13 @@ function sumQuestion(sum, n, total, next, goHome) {
   const leave = (to) => () => { if (!left) { left = true; to(); } };
 
   // Plus: a in one colour, then b in another. Minus: a things, b crossed out.
-  const frame = el('div', { class: 'ten-frame sum-frame' });
+  // Hidden at first so he works it out in his head; the pictures are the hint.
+  const frame = el('div', { class: 'ten-frame sum-frame hidden' });
+  const hintBtn = el('button', { class: 'pill hint-button', onclick: () => showHint() }, icon('bulb'), 'Hint');
+  function showHint() {
+    frame.classList.remove('hidden');
+    hintBtn.remove();
+  }
   const cells = [];
   for (let i = 0; i < 10; i++) {
     const cell = el('div', { class: 'cell' });
@@ -97,6 +111,7 @@ function sumQuestion(sum, n, total, next, goHome) {
         wrongTries++;
         btn.classList.add('wrong');
         btn.disabled = true;
+        showHint();
         await speak(phrases.wrongNumber(x));
         await countAlong(answerCells);
       }
@@ -107,6 +122,7 @@ function sumQuestion(sum, n, total, next, goHome) {
     backButton(leave(goHome)),
     roundDots(n, total),
     sumLine,
+    hintBtn,
     frame,
     el('div', { class: 'choices' }, buttons),
   ));

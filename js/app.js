@@ -358,7 +358,7 @@ async function parentScreen() {
       el('p', { class: 'small' }, 'De letters van zijn naam komen vaker voor en zijn gemarkeerd bij Letters.'),
       el('label', { class: 'check' }, caseToggle, ' Hoofdletters gebruiken (uit = kleine letters, zoals op school)'),
       el('label', { class: 'check' }, numToggle, ' Telrondes tussendoor (vaker 7, 8 en 9)'),
-      el('label', { class: 'check' }, minusToggle, ' Rekenen: ook minsommen (anders alleen plus)'),
+      el('label', { class: 'check' }, minusToggle, ' Rekenen: ook minsommen (uit = alleen plus)'),
     ),
 
     el('section', {},
