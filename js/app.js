@@ -402,25 +402,30 @@ async function parentScreen() {
 // Record a favourite's name in a parent's own voice, so the game can say it.
 function recordButton(fav) {
   let stopRec = null;
-  const btn = el('button', { class: 'record' }, icon('mic'), fav.audio ? 'Opnieuw' : 'Naam inspreken');
+  let autoStop = 0;
+  const btn = el('button', { class: 'record' }, icon('mic'), fav.audio ? 'Opnieuw' : 'Inspreken');
   btn.addEventListener('click', async () => {
     if (!stopRec) {
       try {
         stopRec = await startRecording();
       } catch {
-        btn.textContent = 'Geen toegang tot microfoon';
+        btn.replaceChildren('Geen microfoon');
         return;
       }
       btn.classList.add('recording');
       btn.replaceChildren(icon('stop'), 'Stop');
       // Names are short; stop by itself after 4 seconds.
-      setTimeout(() => { if (stopRec) btn.click(); }, 4000);
+      autoStop = setTimeout(() => { if (stopRec) btn.click(); }, 4000);
     } else {
-      const audio = await stopRec();
+      // Without this, the timer could start a new, hidden recording later,
+      // which keeps the microphone on and silences playback on the iPad.
+      clearTimeout(autoStop);
+      const finish = stopRec;
       stopRec = null;
+      const audio = await finish();
       await favourites.put({ ...fav, audio });
+      await parentScreen();
       speak([{ name: { ...fav, audio } }]);
-      parentScreen();
     }
   });
   return btn;

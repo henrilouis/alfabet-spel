@@ -9,6 +9,21 @@ let indexLoad = null;
 let current = null; // currently playing source
 let token = 0; // bumps on every new speak() so older sequences stop
 
+// Ignore the silent switch, like a game should (Safari 16.4+).
+function setSession(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* not supported */ }
+}
+setSession('playback');
+
+// The audio engine can be suspended or "interrupted" (after using the
+// microphone, a phone call, or switching apps). Wake it before playing.
+async function ensureRunning() {
+  if (!ctx || ctx.state === 'running') return;
+  try {
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]);
+  } catch { /* stays suspended; we fall back below */ }
+}
+
 // iPad only allows audio after a touch: wake the audio engine on the first one.
 function unlock() {
   if (!ctx) return;
@@ -36,9 +51,26 @@ async function buffer(url) {
     buffers.set(url, fetch(url)
       .then((r) => r.arrayBuffer())
       .then((data) => new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject)))
-      .catch(() => null));
+      .catch(() => {
+        buffers.delete(url); // try again next time
+        return null;
+      }));
   }
   return buffers.get(url);
+}
+
+// Plain <audio> playback, for recordings Web Audio can't decode or when
+// the audio engine won't start.
+let element = null;
+function playElement(url) {
+  return new Promise((resolve) => {
+    element?.pause();
+    element = new Audio(url);
+    element.onended = resolve;
+    element.onerror = resolve;
+    element.play().catch(resolve);
+    setTimeout(resolve, 8000);
+  });
 }
 
 function playBuffer(buf) {
@@ -56,6 +88,7 @@ function stop() {
   token++;
   try { current?.stop(); } catch { /* already stopped */ }
   current = null;
+  element?.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
@@ -66,10 +99,15 @@ export async function speak(parts) {
   await loadIndex();
   // Fetch everything first so the parts play without gaps.
   const urls = parts.map((p) => urlFor(p));
-  const bufs = await Promise.all(urls.map((u) => (u && ctx ? buffer(u) : null)));
+  const [bufs] = await Promise.all([
+    Promise.all(urls.map((u) => (u && ctx ? buffer(u) : null))),
+    ensureRunning(),
+  ]);
+  const engineOk = ctx?.state === 'running';
   for (let i = 0; i < parts.length; i++) {
     if (my !== token) return;
-    if (bufs[i]) await playBuffer(bufs[i]);
+    if (bufs[i] && engineOk) await playBuffer(bufs[i]);
+    else if (urls[i]) await playElement(urls[i]);
     else await tts(typeof parts[i] === 'string' ? parts[i] : parts[i].name.name);
   }
 }
@@ -135,7 +173,14 @@ export function canRecord() {
 
 // Returns a function that stops the recording and resolves to a data URL.
 export async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  setSession('play-and-record');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    setSession('playback');
+    throw err;
+  }
   const rec = new MediaRecorder(stream);
   const chunks = [];
   rec.ondataavailable = (e) => chunks.push(e.data);
@@ -143,6 +188,7 @@ export async function startRecording() {
   return () => new Promise((resolve) => {
     rec.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      setSession('playback');
       const blob = new Blob(chunks, { type: rec.mimeType || 'audio/mp4' });
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);

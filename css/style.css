@@ -560,7 +560,7 @@ body.typing .q-picture.small .picture.emoji { font-size: min(115px, 22vw); line-
 }
 .reset { background: var(--red); margin-top: 12px; }
 .status { color: #c1121f; min-height: 1.2em; font-weight: 700; }
-.fav-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.fav-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
 .fav {
   display: flex;
   flex-direction: column;
@@ -576,9 +576,9 @@ body.typing .q-picture.small .picture.emoji { font-size: min(115px, 22vw); line-
 .fav-pic.emoji { font-size: 64px; line-height: 90px; text-align: center; }
 .fav-name { font-size: 1.3rem; font-weight: 700; }
 .fav .remove { position: absolute; top: 6px; right: 6px; background: transparent; font-size: 1.1rem; }
-.fav-audio { display: flex; gap: 8px; align-items: center; }
-.play-name { background: var(--white); border-radius: 8px; padding: 4px 10px; font-size: 1.1rem; box-shadow: var(--shadow-sm); }
-.record { background: var(--purple); border-radius: 8px; padding: 4px 10px; font-size: .95rem; font-weight: 700; box-shadow: var(--shadow-sm); }
+.fav-audio { display: flex; gap: 8px; align-items: stretch; justify-content: center; width: 100%; }
+.play-name { background: var(--white); border-radius: 8px; padding: 6px 10px; font-size: 1.1rem; box-shadow: var(--shadow-sm); flex: 0 0 auto; }
+.record { background: var(--purple); border-radius: 8px; padding: 6px 10px; font-size: .95rem; font-weight: 700; box-shadow: var(--shadow-sm); white-space: nowrap; justify-content: center; min-width: 0; }
 .record.recording { background: var(--red); animation: pulse 1s infinite; }
 .progress { border-collapse: collapse; }
 .progress td, .progress th { padding: 4px 14px; text-align: left; border-bottom: 2px solid var(--ink); }
