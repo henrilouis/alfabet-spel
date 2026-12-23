@@ -5,9 +5,10 @@ import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
 import {
   pick, shuffle, weightedPick, el, showLetter, picture, screen, celebrate,
-  backButton as back, icon,
+  backButton as back, icon, roundDots, rewardScreen,
 } from './ui.js';
 import { writeScreen } from './write.js';
+import { startSpellRound } from './spell.js';
 
 const backButton = (to = home) => back(to);
 import { favourites, settings, progress, resizeImage } from './store.js';
@@ -34,6 +35,7 @@ async function home() {
         el('button', { class: 'big play', onclick: () => startRound() }, icon('play'), el('span', {}, 'Spelen')),
         el('button', { class: 'big letters', onclick: lettersScreen }, el('span', { class: 'glyph' }, 'Aa'), el('span', {}, 'Letters')),
         el('button', { class: 'big write', onclick: () => writeScreen(home) }, icon('pencil'), el('span', {}, 'Schrijven')),
+        el('button', { class: 'big words', onclick: () => startSpellRound(home) }, icon('keyboard'), el('span', {}, 'Woorden')),
       ),
       el('p', { class: 'stars', 'aria-label': `${stars} sterren` }, `⭐ ${stars}`),
       parentGate(),
@@ -217,7 +219,7 @@ function letterQuestion() {
 
   screen(el('main', { class: 'question' },
     backButton(),
-    roundDots(),
+    roundDots(round.n, ROUND_LENGTH),
     pic, nameLine,
     el('div', { class: 'choices' }, buttons),
   ));
@@ -272,7 +274,7 @@ function numberQuestion() {
 
   screen(el('main', { class: 'question number-question' },
     backButton(),
-    roundDots(),
+    roundDots(round.n, ROUND_LENGTH),
     el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, 'Hoeveel?', icon('sound')),
     frame,
     el('div', { class: 'choices' }, buttons),
@@ -291,25 +293,8 @@ async function countAloud(frame, target, speakAlong = true) {
   setTimeout(() => cells.forEach((c) => c.classList.remove('counted')), 800);
 }
 
-function roundDots() {
-  return el('div', { class: 'dots', 'aria-label': `Vraag ${round.n} van ${ROUND_LENGTH}` },
-    Array.from({ length: ROUND_LENGTH }, (_, i) =>
-      el('span', { class: i < round.n - 1 ? 'done' : i === round.n - 1 ? 'now' : '' })));
-}
-
 function roundDone() {
-  progress.addStar();
-  celebrate(30);
-  speak(phrases.roundDone());
-  screen(el('main', { class: 'done-screen' },
-    el('div', { class: 'big-star' }, '⭐'),
-    el('h2', {}, 'Hoera!'),
-    el('p', { class: 'stars' }, `⭐ ${progress.stars()}`),
-    el('div', { class: 'home-buttons' },
-      el('button', { class: 'big play', onclick: () => startRound() }, icon('replay'), el('span', {}, 'Nog een keer')),
-      el('button', { class: 'big letters', onclick: home }, icon('home'), el('span', {}, 'Klaar')),
-    ),
-  ));
+  rewardScreen(() => startRound(), home);
 }
 
 // ---------- parent screen ----------
@@ -445,6 +430,7 @@ function progressLabel(key) {
   const [kind, value] = key.split(':');
   if (kind === 'letter') return `letter ${value.toUpperCase()}`;
   if (kind === 'schrijf') return `schrijven ${value}`;
+  if (kind === 'woord') return `woord ${value}`;
   return `getal ${value}`;
 }
 

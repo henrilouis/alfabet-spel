@@ -5,7 +5,7 @@ import { ALPHABET, PRAISE, RETRY } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
-import { el, screen, backButton, celebrate, pick, icon } from './ui.js';
+import { el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen } from './ui.js';
 import { strokesFor, checkStroke } from './strokes.js';
 
 const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
@@ -29,6 +29,8 @@ export function writeScreen(goHome) {
     backButton(goHome),
     el('h2', {}, 'Schrijven'),
     tabs,
+    el('button', { class: 'pill round-start', onclick: () => startWriteRound(goHome) },
+      icon('play'), `Speel een ronde (${ROUND_SIZE} ${currentSet === '123' ? 'cijfers' : 'letters'})`),
     el('div', { class: 'letter-grid' }, SETS[currentSet].map((c) => el('button', {
       class: `letter-tile${nameLetters.has(c.toLowerCase()) && currentSet !== '123' ? ' own' : ''}`,
       onclick: () => traceLetter(c, goHome),
@@ -36,7 +38,28 @@ export function writeScreen(goHome) {
   ));
 }
 
-function traceLetter(char, goHome) {
+// A round: a few letters in a row, traced once each, with a star at the end.
+const ROUND_SIZE = 5;
+
+function startWriteRound(goHome) {
+  const written = progress.get();
+  const nameLetters = settings.get().childName.toLowerCase();
+  // Letters he hasn't written yet first, then the ones he wrote least.
+  const chars = shuffle(SETS[currentSet])
+    .map((c) => ({ c, score: (written[`schrijf:${c}`]?.goed || 0) - (nameLetters.includes(c.toLowerCase()) ? 0.5 : 0) + Math.random() }))
+    .sort((a, b) => a.score - b.score)
+    .slice(0, ROUND_SIZE)
+    .map((x) => x.c);
+  const round = { chars, i: 0 };
+  const next = () => {
+    if (round.i >= chars.length) return rewardScreen(() => startWriteRound(goHome), goHome);
+    const char = chars[round.i++];
+    traceLetter(char, goHome, { n: round.i, total: chars.length, next });
+  };
+  next();
+}
+
+function traceLetter(char, goHome, round = null) {
   const strokes = strokesFor(char);
   let phase = 'trace'; // then 'memory', then 'done'
   let idx = 0;
@@ -213,7 +236,15 @@ function traceLetter(char, goHome) {
       if (phase === 'trace') demo = { t0: performance.now() + 300 };
       return;
     }
-    if (phase === 'trace') {
+    if (phase === 'trace' && round) {
+      // In a round, tracing once is enough; then on to the next letter.
+      phase = 'done';
+      setStars(2);
+      celebrate(14);
+      progress.record(`schrijf:${char}`, true);
+      speak(phrases.writeDone(pick(PRAISE), char));
+      setTimeout(leave(round.next), 2200);
+    } else if (phase === 'trace') {
       setStars(1);
       celebrate(10);
       speak(phrases.writeMemory(pick(PRAISE)));
@@ -257,7 +288,10 @@ function traceLetter(char, goHome) {
     speak(phrases.writeStart(char));
   }
 
+  let left = false;
   const leave = (to) => () => {
+    if (left) return;
+    left = true;
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', layout);
     to();
@@ -265,12 +299,13 @@ function traceLetter(char, goHome) {
 
   screen(el('main', { class: 'write-screen' },
     backButton(leave(() => writeScreen(goHome))),
+    round ? roundDots(round.n, round.total) : null,
     stars,
     canvas,
     el('div', { class: 'write-controls' },
       el('button', { class: 'pill', onclick: restart }, icon('replay'), 'Opnieuw'),
       el('button', { class: 'pill', 'aria-label': 'Luisteren', onclick: () => speak(phrases.writeStart(char)) }, icon('sound')),
-      nextBtn,
+      round ? null : nextBtn,
     ),
   ));
   window.addEventListener('resize', layout);

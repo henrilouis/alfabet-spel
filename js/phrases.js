@@ -25,6 +25,12 @@ export const phrases = {
   rightNumber: (praise, n) => [praise, `Het zijn er ${NUMBER_WORDS[n]}.`],
   wrongNumber: (n) => [`Dat is ${NUMBER_WORDS[n]}.`, 'Tel maar mee!'],
   roundDone: () => ['Hoera! Je hebt een ster verdiend!'],
+  spellPrompt: (item) => item.fav
+    ? ['Hoe schrijf je', { name: item }]
+    : [`Hoe schrijf je ${item.name}?`],
+  spellDone: (praise, item) => item.fav
+    ? [praise, { name: item }]
+    : [praise, `Je hebt ${item.name} geschreven!`],
   // For writing, `char` is a letter or a digit.
   writeStart: (char) => [isDigit(char) ? `${NUMBER_WORDS[char]}.` : `${L(char)}.`, 'Begin bij de groene stip.'],
   writeRetry: () => ['Begin bij de groene stip.'],
@@ -56,7 +62,10 @@ export function allFixedPhrases() {
     add(phrases.letterIntro(item.letter, item));
     add(phrases.whereStarts(item));
     add(phrases.correct('', item));
+    add(phrases.spellPrompt(item));
+    add(phrases.spellDone('', item));
   }
+  add(phrases.spellPrompt(fav));
   add(phrases.whereStarts(fav));
   add(phrases.howMany());
   for (let n = 1; n <= 10; n++) {

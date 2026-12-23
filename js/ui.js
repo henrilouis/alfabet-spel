@@ -1,5 +1,7 @@
 // Small UI helpers shared by the screens.
-import { settings } from './store.js';
+import { settings, progress } from './store.js';
+import { speak } from './speech.js';
+import { phrases } from './phrases.js';
 
 
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -58,6 +60,7 @@ const ICONS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
   stop: '<rect x="6" y="6" width="12" height="12" fill="currentColor"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/>',
   camera: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 
@@ -91,3 +94,26 @@ export function celebrate(count = 14) {
   setTimeout(() => layer.remove(), 1800);
 }
 
+
+// Progress squares at the top of a round; n is the current question (1-based).
+export function roundDots(n, total) {
+  return el('div', { class: 'dots', 'aria-label': `${n} van ${total}` },
+    Array.from({ length: total }, (_, i) =>
+      el('span', { class: i < n - 1 ? 'done' : i === n - 1 ? 'now' : '' })));
+}
+
+// End of any round: earn a star.
+export function rewardScreen(again, goHome) {
+  progress.addStar();
+  celebrate(30);
+  speak(phrases.roundDone());
+  screen(el('main', { class: 'done-screen' },
+    el('div', { class: 'big-star' }, '⭐'),
+    el('h2', {}, 'Hoera!'),
+    el('p', { class: 'stars' }, `⭐ ${progress.stars()}`),
+    el('div', { class: 'home-buttons' },
+      el('button', { class: 'big play', onclick: again }, icon('replay'), el('span', {}, 'Nog een keer')),
+      el('button', { class: 'big letters', onclick: goHome }, icon('home'), el('span', {}, 'Klaar')),
+    ),
+  ));
+}
