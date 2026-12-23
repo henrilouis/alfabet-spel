@@ -26,12 +26,26 @@ API = 'https://texttospeech.googleapis.com/v1/'
 AUDIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'audio')
 RATE = 0.9  # a bit slower than normal speech, for young listeners
 
-# Phrases this voice says wrong, mapped to a spelling that sounds right.
-SPOKEN = {}
+# Dutch letter names. Without these the voice often says them in English ("double you").
+# Google only accepts a limited set of sounds; "ɛr" and "ɣeː", for example, are refused.
+LETTERS = {
+    'A': 'aː', 'B': 'beː', 'C': 'seː', 'D': 'deː', 'E': 'eː', 'F': 'ɛf', 'G': 'xeː',
+    'H': 'ɦaː', 'I': 'i', 'J': 'jeː', 'K': 'kaː', 'L': 'ɛl', 'M': 'ɛm', 'N': 'ɛn',
+    'O': 'oː', 'P': 'peː', 'Q': 'ky', 'R': 'ɛɾ', 'S': 'ɛs', 'T': 'teː', 'U': 'y',
+    'V': 'veː', 'W': 'ʋeː', 'X': 'ɪks', 'Z': 'zɛt'}
 
-SAMPLES = ['A. A van aap.', 'W.', 'E.', 'I.', 'G.', 'zeven', 'acht', 'negen',
-           'Hoeveel is acht min twee?', 'Hoe schrijf je flamingo?',
-           'Hoera! Je hebt een ster verdiend!']
+
+def speech_input(text):
+    text = re.sub(r'\bY\b', 'Griekse ij', text)
+    letters = sorted(set(re.findall(r'\b[A-Z]\b', text)))
+    if not letters:
+        return {'text': text}
+    return {'text': text, 'customPronunciations': {'pronunciations': [
+        {'phrase': letter, 'phoneticEncoding': 'PHONETIC_ENCODING_IPA',
+         'pronunciation': LETTERS[letter]} for letter in letters]}}
+
+SAMPLES = ([f'{letter}.' for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+           + ['A. A van aap.', 'Dat is de W.', 'Je kunt de G schrijven!', 'begint met de E.'])
 
 # Trim leading/trailing silence so sentence parts join up nicely.
 TRIM = ('silenceremove=start_periods=1:start_threshold=-50dB,areverse,'
@@ -63,20 +77,13 @@ def speech_seconds(wav):
 
 
 def synthesize(text, voice, target):
-    spoken = SPOKEN.get(text, text)
-    letter = re.fullmatch(r'([A-Z])\.?', spoken)
     # Google now and then returns silence, a cut-off sound or babble, mostly for single
-    # letters. Those get spelled out explicitly, and a take of an odd length is redone.
+    # letters, so a take of an odd length is redone.
     shortest = max(0.22, 0.035 * len(text))
-    longest = 1.15 if letter else 60
-    for attempt in range(12):
-        if letter and attempt % 3 < 2:
-            source = {'ssml': '<speak><say-as interpret-as="characters">'
-                              f'{letter[1]}</say-as></speak>'}
-        else:
-            source = {'text': spoken}
+    longest = 0.8 if len(text) <= 2 and text != 'Y.' else 60
+    for _ in range(12):
         reply = call('text:synthesize', {
-            'input': source,
+            'input': speech_input(text),
             'voice': {'languageCode': voice[:5], 'name': voice},
             'audioConfig': {'audioEncoding': 'LINEAR16', 'speakingRate': RATE,
                             'sampleRateHertz': 24000}})
@@ -111,8 +118,8 @@ def main():
         voice = sys.argv[3]
         index, jobs = {}, []
         for text in phrases:
-            # The name covers voice, speed and spelling, so changing any of them makes a new clip.
-            key = f'{voice}|{RATE}|{SPOKEN.get(text, text)}'
+            # The name covers voice, speed and pronunciation, so changing any of them makes a new clip.
+            key = f'{voice}|{RATE}|{json.dumps(speech_input(text), ensure_ascii=False)}'
             index[text] = hashlib.sha1(key.encode()).hexdigest()[:12] + '.mp3'
             target = os.path.join(AUDIO_DIR, index[text])
             if not os.path.exists(target):
