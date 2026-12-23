@@ -157,3 +157,61 @@ export function checkStroke(stroke, drawn) {
   const accuracy = onLine / pts.length;
   return covered > 0.88 && accuracy > 0.75;
 }
+
+// Writing several strokes without lifting the pen: the strokes are joined by
+// straight "travel" lines that may be drawn or not. Returns how many strokes,
+// starting at `from`, the drawing covers (0 if it doesn't match).
+export function checkMultiStroke(strokes, from, drawn) {
+  let last = from;
+  while (last + 1 < strokes.length && !strokes[last + 1].dot) last++;
+  for (let to = last; to > from; to--) {
+    if (matchJoined(strokes.slice(from, to + 1), drawn)) return to - from + 1;
+  }
+  return 0;
+}
+
+function matchJoined(parts, drawn) {
+  const guide = [];
+  const required = [];
+  parts.forEach((s, i) => {
+    if (i > 0) {
+      const [px, py] = parts[i - 1].points.at(-1);
+      const [sx, sy] = s.points[0];
+      const travel = resample([[px, py], [sx, sy]]).slice(1, -1);
+      travel.forEach((p) => { guide.push(p); required.push(false); });
+    }
+    s.points.forEach((p) => { guide.push(p); required.push(true); });
+  });
+
+  const pts = resample(drawn);
+  if (pts.length < 6) return false;
+  const [sx, sy] = guide[0];
+  if (Math.hypot(pts[0][0] - sx, pts[0][1] - sy) > TOLERANCE * 1.5) return false;
+
+  let ptr = 0;
+  let onLine = 0;
+  const hit = new Array(guide.length).fill(false);
+  for (const [x, y] of pts) {
+    let best = Infinity;
+    let bestIdx = ptr;
+    const hi = Math.min(guide.length - 1, ptr + 12);
+    for (let i = Math.max(0, ptr - 3); i <= hi; i++) {
+      const d = Math.hypot(x - guide[i][0], y - guide[i][1]);
+      if (d < best) { best = d; bestIdx = i; }
+    }
+    if (best < TOLERANCE) {
+      onLine++;
+      if (bestIdx > ptr) ptr = bestIdx;
+      hit[bestIdx] = true;
+    }
+  }
+  // Every stroke must be drawn (travel lines are optional), in order.
+  let need = 0;
+  let got = 0;
+  guide.forEach((p, i) => {
+    if (!required[i]) return;
+    need++;
+    if (i <= ptr && pts.some(([x, y]) => Math.hypot(x - p[0], y - p[1]) < TOLERANCE)) got++;
+  });
+  return ptr / (guide.length - 1) > 0.9 && got / need > 0.85 && onLine / pts.length > 0.7;
+}

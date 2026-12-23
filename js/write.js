@@ -6,7 +6,7 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
 import { el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen } from './ui.js';
-import { strokesFor, checkStroke } from './strokes.js';
+import { strokesFor, checkStroke, checkMultiStroke } from './strokes.js';
 
 const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
 
@@ -222,15 +222,18 @@ function traceLetter(char, goHome, round = null) {
     if (!drawing || (penSeen && e.pointerType === 'touch')) return;
     const pts = drawing;
     drawing = null;
-    if (checkStroke(strokes[idx], pts)) strokeOk(pts);
+    // The whole letter (or several strokes) in one go counts too.
+    const many = checkMultiStroke(strokes, idx, pts);
+    if (many) strokeOk(pts, many);
+    else if (checkStroke(strokes[idx], pts)) strokeOk(pts);
     else strokeWrong(pts);
   };
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', () => { drawing = null; });
 
-  function strokeOk(pts) {
+  function strokeOk(pts, count = 1) {
     doneInk.push(pts);
-    idx++;
+    idx += count;
     fails = 0;
     if (idx < strokes.length) {
       if (phase === 'trace') demo = { t0: performance.now() + 300 };
