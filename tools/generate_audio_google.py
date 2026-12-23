@@ -37,12 +37,16 @@ LETTERS = {
 
 def speech_input(text):
     text = re.sub(r'\bY\b', 'Griekse ij', text)
-    letters = sorted(set(re.findall(r'\b[A-Z]\b', text)))
-    if not letters:
+    # The number 1 is "één". Only in these phrases does "een" mean "a".
+    text = re.sub(r'\been\b(?! (?:ster|keer)\b)', 'één', text)
+    sounds = {letter: LETTERS[letter] for letter in re.findall(r'\b[A-Z]\b', text)}
+    if 'één' in text:
+        sounds['één'] = 'eːn'
+    if not sounds:
         return {'text': text}
     return {'text': text, 'customPronunciations': {'pronunciations': [
-        {'phrase': letter, 'phoneticEncoding': 'PHONETIC_ENCODING_IPA',
-         'pronunciation': LETTERS[letter]} for letter in letters]}}
+        {'phrase': phrase, 'phoneticEncoding': 'PHONETIC_ENCODING_IPA', 'pronunciation': sound}
+        for phrase, sound in sorted(sounds.items())]}}
 
 SAMPLES = ([f'{letter}.' for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
            + ['A. A van aap.', 'Dat is de W.', 'Je kunt de G schrijven!', 'begint met de E.'])
