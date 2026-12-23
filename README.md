@@ -10,6 +10,7 @@ Een speelse app om het (Nederlandse) alfabet en de cijfers te leren, gemaakt voo
 - **Schrijven-ronde**: 5 letters (of cijfers) achter elkaar overtrekken, met een ster aan het eind.
 - **Woorden**: bij een plaatje het woord intypen. Na twee foute letters verschijnt de goede letter vaag in het vakje. Typen gaat met het toetsenbord van de iPad (autocorrectie staat uit). Rondes van 5 woorden van maximaal 5 letters; favorieten doen ook mee.
 - **Rekenen**: plussommen tot 10 met plaatjes in rijen van vijf (de twee getallen elk in een eigen kleur), rondes van 5 sommen met een ster. Uitkomsten 7, 8 en 9 komen vaker. Ook minsommen (uit te zetten bij Ouders); de dingen die eraf gaan worden doorgestreept. De plaatjes zijn verborgen tot hij op Hint tikt of een fout antwoord geeft, zodat hij eerst uit zijn hoofd rekent.
+- **Bouwen**: in elke ronde wordt bij elk goed antwoord een stukje van een bouwwerk van blokjes gebouwd (raket, robot, raceauto, kasteel). Aan het eind komt het tot leven: de raket stijgt op, de auto rijdt weg, de robot danst, het kasteel krijgt vuurwerk.
 - **Favorieten** (houd "Ouders" 2 seconden ingedrukt): voeg plaatjes toe van dingen die je kind leuk vindt. De eerste letter wordt vanzelf bepaald. Hier stel je ook de naam van je kind in (die letters komen vaker voor), hoofd- of kleine letters, en zie je de voortgang.
 
 Favorieten en voortgang worden alleen op het apparaat zelf bewaard.

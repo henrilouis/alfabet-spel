@@ -5,7 +5,7 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { favourites, progress } from './store.js';
 import {
-  el, screen, backButton, picture, celebrate, pick, shuffle, roundDots, rewardScreen, showLetter, icon,
+  el, screen, backButton, picture, pick, shuffle, roundDots, rewardScreen, showLetter, icon, startBuild, buildPanel, correct,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -73,6 +73,7 @@ function drawWords(pool, n) {
 export async function startSpellRound(goHome) {
   const pool = await wordPool();
   const words = drawWords(pool, ROUND_SIZE);
+  startBuild(words.length);
   let i = 0;
   const next = () => {
     if (i >= words.length) {
@@ -131,7 +132,7 @@ function spellWord(item, n, total, next, goHome) {
     finished = true;
     markCurrent();
     progress.record(`woord:${word}`, true);
-    celebrate(20);
+    correct();
     await speak(phrases.spellDone(pick(PRAISE), item));
     setTimeout(leave(next), 600);
   }
@@ -150,6 +151,7 @@ function spellWord(item, n, total, next, goHome) {
   screen(el('main', { class: 'spell-screen' },
     backButton(leave(goHome)),
     roundDots(n, total),
+    buildPanel(),
     el('button', { class: 'q-picture small', 'aria-label': 'Nog een keer horen', onclick: () => speak(prompt) }, picture(item)),
     el('div', { class: 'slots', onclick: focusField }, slots),
     typeButton,

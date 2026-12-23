@@ -5,7 +5,9 @@ import { ALPHABET, PRAISE, RETRY } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
-import { el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen } from './ui.js';
+import {
+  el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen, startBuild, buildPanel, correct,
+} from './ui.js';
 import { strokesFor, checkStroke, checkMultiStroke } from './strokes.js';
 
 const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
@@ -51,6 +53,7 @@ function startWriteRound(goHome) {
     .slice(0, ROUND_SIZE)
     .map((x) => x.c);
   const round = { chars, i: 0 };
+  startBuild(chars.length);
   const next = () => {
     if (round.i >= chars.length) return rewardScreen(() => startWriteRound(goHome), goHome);
     const char = chars[round.i++];
@@ -243,7 +246,7 @@ function traceLetter(char, goHome, round = null) {
       // In a round, tracing once is enough; then on to the next letter.
       phase = 'done';
       setStars(2);
-      celebrate(14);
+      correct();
       progress.record(`schrijf:${char}`, true);
       speak(phrases.writeDone(pick(PRAISE), char));
       setTimeout(leave(round.next), 2200);
@@ -303,6 +306,7 @@ function traceLetter(char, goHome, round = null) {
   screen(el('main', { class: 'write-screen' },
     backButton(leave(() => writeScreen(goHome))),
     round ? roundDots(round.n, round.total) : null,
+    round ? buildPanel() : null,
     stars,
     canvas,
     el('div', { class: 'write-controls' },

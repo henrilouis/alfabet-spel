@@ -5,7 +5,7 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
 import {
-  el, screen, backButton, picture, celebrate, pick, shuffle, weightedPick, roundDots, rewardScreen, icon,
+  el, screen, backButton, picture, pick, shuffle, weightedPick, roundDots, rewardScreen, icon, startBuild, buildPanel, correct,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -45,6 +45,7 @@ export function startMathRound(goHome) {
     const s = weightedPick(pool.filter((x) => !sums.includes(x)), difficulty);
     sums.push(s);
   }
+  startBuild(sums.length);
   let i = 0;
   const next = () => {
     if (i >= sums.length) return rewardScreen(() => startMathRound(goHome), goHome);
@@ -104,7 +105,7 @@ function sumQuestion(sum, n, total, next, goHome) {
         btn.classList.add('right');
         answerBox.textContent = String(answer);
         answerBox.classList.add('filled');
-        celebrate();
+        correct();
         await speak(phrases.sumRight(pick(PRAISE), sum));
         setTimeout(leave(next), 500);
       } else {
@@ -121,6 +122,7 @@ function sumQuestion(sum, n, total, next, goHome) {
   screen(el('main', { class: 'question number-question' },
     backButton(leave(goHome)),
     roundDots(n, total),
+    buildPanel(),
     sumLine,
     hintBtn,
     frame,

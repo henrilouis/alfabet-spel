@@ -4,6 +4,8 @@
 const Ctx = window.AudioContext || window.webkitAudioContext;
 const ctx = Ctx ? new Ctx() : null;
 const buffers = new Map();
+
+export const audioContext = () => ctx;
 let index = null;
 let indexLoad = null;
 let current = null; // currently playing source
@@ -17,7 +19,7 @@ setSession('playback');
 
 // The audio engine can be suspended or "interrupted" (after using the
 // microphone, a phone call, or switching apps). Wake it before playing.
-async function ensureRunning() {
+export async function ensureRunning() {
   if (!ctx || ctx.state === 'running') return;
   try {
     await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 600))]);

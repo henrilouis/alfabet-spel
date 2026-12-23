@@ -4,8 +4,8 @@ import {
 import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
 import {
-  pick, shuffle, weightedPick, el, showLetter, picture, screen, celebrate,
-  backButton as back, icon, roundDots, rewardScreen,
+  pick, shuffle, weightedPick, el, showLetter, picture, screen,
+  backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
 import { writeScreen } from './write.js';
 import { startSpellRound } from './spell.js';
@@ -118,6 +118,7 @@ let round = null;
 async function startRound() {
   const items = await allItems();
   round = { n: 0, items, recent: [] };
+  startBuild(ROUND_LENGTH);
   preload([...PRAISE, ...RETRY]);
   nextQuestion();
 }
@@ -206,7 +207,7 @@ function letterQuestion() {
         buttons.forEach((b) => { b.disabled = true; });
         btn.classList.add('right');
         nameLine.classList.remove('hidden');
-        celebrate();
+        correct();
         await speak(phrases.correct(pick(PRAISE), item));
         setTimeout(nextQuestion, 400);
       } else {
@@ -222,6 +223,7 @@ function letterQuestion() {
   screen(el('main', { class: 'question' },
     backButton(),
     roundDots(round.n, ROUND_LENGTH),
+    buildPanel(),
     pic, nameLine,
     el('div', { class: 'choices' }, buttons),
   ));
@@ -260,7 +262,7 @@ function numberQuestion() {
         progress.record(`getal:${n}`, wrongTries === 0);
         buttons.forEach((b) => { b.disabled = true; });
         btn.classList.add('right');
-        celebrate();
+        correct();
         await countAloud(frame, target);
         await speak(phrases.rightNumber(pick(PRAISE), n));
         setTimeout(nextQuestion, 400);
@@ -277,6 +279,7 @@ function numberQuestion() {
   screen(el('main', { class: 'question number-question' },
     backButton(),
     roundDots(round.n, ROUND_LENGTH),
+    buildPanel(),
     el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, 'Hoeveel?', icon('sound')),
     frame,
     el('div', { class: 'choices' }, buttons),

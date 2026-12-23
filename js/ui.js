@@ -2,6 +2,7 @@
 import { settings, progress } from './store.js';
 import { speak } from './speech.js';
 import { phrases } from './phrases.js';
+import { Build, burst } from './build.js';
 
 
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -83,17 +84,30 @@ export function screen(...children) {
   window.scrollTo(0, 0);
 }
 
+// A burst of little bricks from the middle of the screen.
 export function celebrate(count = 14) {
   const layer = el('div', { class: 'confetti', 'aria-hidden': 'true' });
-  for (let i = 0; i < count; i++) {
-    const s = el('span', {}, pick(['⭐', '🎉', '✨', '🌟', '🎈']));
-    s.style.left = `${Math.random() * 100}%`;
-    s.style.animationDelay = `${Math.random() * 0.3}s`;
-    s.style.fontSize = `${2 + Math.random() * 2}rem`;
-    layer.append(s);
-  }
   document.body.append(layer);
+  burst(layer, 50, 42, count);
   setTimeout(() => layer.remove(), 1800);
+}
+
+// ---------- the brick build that goes with a round ----------
+
+let activeBuild = null;
+
+export function startBuild(steps) {
+  activeBuild = new Build(steps);
+}
+
+export function buildPanel() {
+  return activeBuild?.panel ?? null;
+}
+
+// A correct answer: bricks in a round, a brick burst otherwise.
+export function correct() {
+  if (activeBuild) activeBuild.step();
+  else celebrate();
 }
 
 
@@ -107,10 +121,13 @@ export function roundDots(n, total) {
 // End of any round: earn a star.
 export function rewardScreen(again, goHome) {
   progress.addStar();
-  celebrate(30);
+  const build = activeBuild;
+  activeBuild = null;
   speak(phrases.roundDone());
+  const show = build ? build.finale() : el('div', { class: 'big-star' }, '⭐');
+  if (!build) celebrate(30);
   screen(el('main', { class: 'done-screen' },
-    el('div', { class: 'big-star' }, '⭐'),
+    show,
     el('h2', {}, 'Hoera!'),
     el('p', { class: 'stars' }, `⭐ ${progress.stars()}`),
     el('div', { class: 'home-buttons' },
