@@ -5,7 +5,7 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
 import {
-  el, screen, backButton, picture, pick, shuffle, weightedPick, roundDots, rewardScreen, icon, startBuild, buildPanel, correct,
+  el, screen, backButton, picture, pick, shuffle, weightedPick, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -62,13 +62,9 @@ function sumQuestion(sum, n, total, next, goHome) {
   const leave = (to) => () => { if (!left) { left = true; to(); } };
 
   // Plus: a in one colour, then b in another. Minus: a things, b crossed out.
-  // Hidden at first so he works it out in his head; the pictures are the hint.
+  // Hidden at first so he works it out in his head; the pictures are the hint,
+  // shown only after a wrong answer.
   const frame = el('div', { class: 'ten-frame sum-frame hidden' });
-  const hintBtn = el('button', { class: 'pill hint-button', onclick: () => showHint() }, icon('bulb'), 'Hint');
-  function showHint() {
-    frame.classList.remove('hidden');
-    hintBtn.remove();
-  }
   const cells = [];
   for (let i = 0; i < 10; i++) {
     const cell = el('div', { class: 'cell' });
@@ -112,7 +108,7 @@ function sumQuestion(sum, n, total, next, goHome) {
         wrongTries++;
         btn.classList.add('wrong');
         btn.disabled = true;
-        showHint();
+        frame.classList.remove('hidden');
         await speak(phrases.wrongNumber(x));
         await countAlong(answerCells);
       }
@@ -124,7 +120,6 @@ function sumQuestion(sum, n, total, next, goHome) {
     roundDots(n, total),
     buildPanel(),
     sumLine,
-    hintBtn,
     frame,
     el('div', { class: 'choices' }, buttons),
   ));
