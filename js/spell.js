@@ -33,11 +33,23 @@ function typingField() {
   });
   input.addEventListener('focus', () => document.body.classList.add('typing'));
   input.addEventListener('blur', () => document.body.classList.remove('typing'));
+  // The field can have focus without a keyboard on screen. Then the button to
+  // open it has to stay, so look at how much of the screen is covered.
+  const viewport = window.visualViewport;
+  viewport?.addEventListener('resize', () => {
+    document.body.classList.toggle('keyboard-open', window.innerHeight - viewport.height > 120);
+  });
   document.body.append(input);
   return input;
 }
 
-function stopTyping() {
+// The iPad only opens its keyboard while handling a tap. Call this directly in
+// a tap handler (before any await) when a word comes next.
+export function openKeyboard() {
+  typingField().focus();
+}
+
+export function stopTyping() {
   currentPress = null;
   input?.blur();
 }
@@ -75,6 +87,7 @@ export async function pickWords(n) {
 }
 
 export async function startSpellRound(goHome) {
+  openKeyboard();
   const words = await pickWords(ROUND_SIZE);
   startBuild(words.length);
   let i = 0;
@@ -100,7 +113,9 @@ export function spellWord(item, n, total, next, goHome, { single = false } = {})
   const field = typingField();
   const slots = [...word].map(() => el('span', { class: 'slot' }));
   const focusField = () => field.focus();
-  const typeButton = el('button', { class: 'pill type-button', onclick: focusField }, icon('keyboard'), 'Tik hier om te typen');
+  // Leaving the field first makes the iPad open the keyboard again.
+  const reopen = () => { field.blur(); field.focus(); };
+  const typeButton = el('button', { class: 'pill type-button', onclick: reopen }, icon('keyboard'), 'Tik hier om te typen');
 
   function markCurrent() {
     slots.forEach((s, i) => s.classList.toggle('now', i === pos && !finished));
@@ -163,8 +178,6 @@ export function spellWord(item, n, total, next, goHome, { single = false } = {})
   ));
   markCurrent();
   speak(prompt);
-  // Keeps the keyboard open from the previous word; on the first word the
-  // iPad only opens it after a tap on the button. A single word on a touch
-  // screen always needs that tap, so leave the button in view there.
-  if (!single || window.matchMedia('(pointer: fine)').matches) focusField();
+  // Usually it already has focus, from openKeyboard() or the previous word.
+  focusField();
 }

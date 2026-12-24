@@ -8,7 +8,7 @@ import {
   backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
 import { writeScreen, traceLetter, pickChars } from './write.js';
-import { startSpellRound, spellWord, pickWords } from './spell.js';
+import { startSpellRound, spellWord, pickWords, openKeyboard, stopTyping } from './spell.js';
 import { startMathRound, sumQuestion, drawSums } from './math.js';
 
 const backButton = (to = home) => back(to);
@@ -118,11 +118,15 @@ const MIX = { letter: 3, count: 1, sum: 2, word: 2, write: 2 };
 const MIX_NO_NUMBERS = { letter: 5, word: 3, write: 2 };
 
 // Starts with a letter as a warm-up, and never the same kind twice in a row.
+// A word only comes after a letter or a sum: the tap on the right answer there
+// opens the keyboard (see openKeyboard). Writing has no tap, and after counting
+// the keyboard would cover the things being counted aloud.
 function planRound(mix) {
   const kinds = Object.entries(mix).flatMap(([kind, n]) => Array(n).fill(kind));
   let plan;
   do plan = shuffle(kinds);
-  while (plan[0] !== 'letter' || plan.some((k, i) => k === plan[i - 1]));
+  while (plan[0] !== 'letter' || plan.some((k, i) => k === plan[i - 1]
+    || (k === 'word' && !['letter', 'sum'].includes(plan[i - 1]))));
   return plan;
 }
 
@@ -151,7 +155,12 @@ async function startRound() {
 
 function leaveRound() {
   round = null;
+  stopTyping();
   home();
+}
+
+function keyboardIfWordNext() {
+  if (round.plan[round.n] === 'word') openKeyboard();
 }
 
 // Go on after the praise, unless he left the round in the meantime.
@@ -166,7 +175,7 @@ function nextQuestion() {
   const { n } = round;
   if (kind === 'letter') letterQuestion();
   else if (kind === 'count') numberQuestion();
-  else if (kind === 'sum') sumQuestion(round.sums.pop(), n, total, nextQuestion, leaveRound);
+  else if (kind === 'sum') sumQuestion(round.sums.pop(), n, total, nextQuestion, leaveRound, { onRight: keyboardIfWordNext });
   else if (kind === 'word') spellWord(round.words.pop(), n, total, nextQuestion, leaveRound, { single: true });
   else traceLetter(round.chars.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
 }
@@ -245,6 +254,7 @@ function letterQuestion() {
     onclick: async (e) => {
       const btn = e.currentTarget;
       if (l === item.letter) {
+        keyboardIfWordNext();
         progress.record(`letter:${l}`, wrongTries === 0);
         buttons.forEach((b) => { b.disabled = true; });
         btn.classList.add('right');

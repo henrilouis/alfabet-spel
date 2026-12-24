@@ -61,7 +61,7 @@ export function startMathRound(goHome) {
   next();
 }
 
-export function sumQuestion(sum, n, total, next, goHome) {
+export function sumQuestion(sum, n, total, next, goHome, { onRight } = {}) {
   const { a, b, op, answer } = sum;
   const thing = { image: pick(COUNT_PICTURES) };
   let left = false;
@@ -102,6 +102,7 @@ export function sumQuestion(sum, n, total, next, goHome) {
     onclick: async (e) => {
       const btn = e.currentTarget;
       if (x === answer) {
+        onRight?.();
         progress.record(`som:${a}${op}${b}`, wrongTries === 0);
         buttons.forEach((bt) => { bt.disabled = true; });
         btn.classList.add('right');

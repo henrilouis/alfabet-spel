@@ -554,7 +554,8 @@ h2 {
 .slot.ghost { color: rgba(17, 17, 17, .3); }
 .slot.wrong { background: var(--red); animation: shake .4s; }
 .type-button { background: var(--yellow); }
-body.typing .type-button { visibility: hidden; }
+body.keyboard-open .type-button { visibility: hidden; }
+@media (pointer: fine) { body.typing .type-button { visibility: hidden; } }
 /* hidden field that receives the iPad keyboard; 16px stops Safari zooming in */
 .type-field {
   position: fixed;
