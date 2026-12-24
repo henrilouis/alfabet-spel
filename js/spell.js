@@ -50,7 +50,7 @@ async function wordPool() {
     .map((f) => ({ ...f, fav: true }));
   const starters = STARTER_WORDS
     .filter((w) => spellable(w.word, MAX_LENGTH))
-    .map((w) => ({ name: w.word, letter: firstLetter(w.word), emoji: w.emoji, image: w.image }));
+    .map((w) => ({ name: w.word, letter: firstLetter(w.word), image: w.image }));
   return [...favs, ...starters];
 }
 

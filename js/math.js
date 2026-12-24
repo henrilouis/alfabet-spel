@@ -1,6 +1,6 @@
 // Simple sums up to 10, shown with pictures in rows of five (a ten-frame)
 // so he can count them. Plus by default; minus when a parent turns it on.
-import { COUNT_EMOJI, PRAISE } from './data.js';
+import { COUNT_PICTURES, PRAISE } from './data.js';
 import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
@@ -57,7 +57,7 @@ export function startMathRound(goHome) {
 
 function sumQuestion(sum, n, total, next, goHome) {
   const { a, b, op, answer } = sum;
-  const thing = { emoji: pick(COUNT_EMOJI) };
+  const thing = { image: pick(COUNT_PICTURES) };
   let left = false;
   const leave = (to) => () => { if (!left) { left = true; to(); } };
 
