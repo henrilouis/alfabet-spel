@@ -8,6 +8,7 @@ import { settings, progress } from './store.js';
 import {
   el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
+import { inkLine, startDot, demoLine, sizeCanvas, followPen } from './ink.js';
 import { strokesFor, checkStroke, checkMultiStroke } from './strokes.js';
 
 const INK = ['#ff4f9a', '#2fa8ef', '#2fbf55', '#8f6bff', '#ff8a00'];
@@ -74,11 +75,9 @@ export function traceLetter(char, goHome, round = null) {
   let phase = 'trace'; // then 'memory', then 'done'
   let idx = 0;
   let doneInk = []; // the child's own accepted strokes
-  let drawing = null; // points of the stroke being drawn
   let failed = null; // a rejected stroke, fading out
   let demo = null; // { t0 } while the demo dot runs
   let fails = 0;
-  let penSeen = false;
   let raf = 0;
 
   const canvas = el('canvas', { class: 'write-canvas', 'aria-label': `Schrijf de ${char}` });
@@ -90,42 +89,14 @@ export function traceLetter(char, goHome, round = null) {
     leave(() => traceLetter(set[(i + 1) % set.length], goHome))();
   } }, 'Volgende', icon('next'));
 
-  let scale = 1;
   function layout() {
     const maxW = Math.min(window.innerWidth - 32, 640);
     const maxH = window.innerHeight - (round ? 245 : 200); // the round dots need room too
-    const w = Math.max(200, Math.min(maxW, (maxH * 100) / 120));
-    scale = w / 100;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${w * 1.2}px`;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(w * 1.2 * dpr);
-    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+    sizeCanvas(canvas, ctx, Math.max(200, Math.min(maxW, (maxH * 100) / 120)), 1.2);
     draw();
   }
 
-  function path(points, width, color, alpha = 1) {
-    if (!points.length) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    if (points.length === 1) {
-      ctx.beginPath();
-      ctx.arc(points[0][0], points[0][1], width / 2, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(...points[0]);
-      for (const p of points.slice(1)) ctx.lineTo(...p);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+  const path = (...args) => inkLine(ctx, ...args);
 
   function arrowAt(points) {
     // Small arrow a little way along the stroke, pointing the way to go.
@@ -172,35 +143,17 @@ export function traceLetter(char, goHome, round = null) {
         ctx.setLineDash([]);
         arrowAt(cur.points);
       }
-      const [sx, sy] = cur.points[0];
-      const pulse = 4.5 + Math.sin(performance.now() / 250) * 0.8;
-      ctx.fillStyle = '#7ae582';
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(sx, sy, pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      startDot(ctx, cur.points[0]);
     }
 
-    if (demo && cur && performance.now() >= demo.t0) {
-      const t = Math.min(1, (performance.now() - demo.t0) / (cur.dot ? 400 : 1400));
-      const i = Math.floor(t * (cur.points.length - 1));
-      path(cur.points.slice(0, i + 1), 3, '#ff9f43', 0.8);
-      const [dx, dy] = cur.points[i];
-      ctx.fillStyle = '#ff9f43';
-      ctx.beginPath();
-      ctx.arc(dx, dy, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      if (t >= 1) demo = null;
-    }
+    if (demo && cur && demoLine(ctx, cur.points, demo.t0, cur.dot ? 400 : 1400)) demo = null;
 
     if (failed) {
       const a = 1 - (performance.now() - failed.t0) / 600;
       if (a > 0) path(failed.points, 6, '#ff5c5c', a);
       else failed = null;
     }
-    if (drawing) path(drawing, 6, INK[doneInk.length % INK.length]);
+    if (pen.line) path(pen.line, 6, INK[doneInk.length % INK.length]);
   }
 
   function loop() {
@@ -208,38 +161,17 @@ export function traceLetter(char, goHome, round = null) {
     raf = requestAnimationFrame(loop);
   }
 
-  function toBox(e) {
-    const r = canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale];
-  }
-
-  // Once a Pencil is used, ignore touches so a resting hand doesn't draw.
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'pen') penSeen = true;
-    if (penSeen && e.pointerType === 'touch') return;
-    if (phase === 'done' || phase === 'pause' || !strokes[idx] || drawing) return;
-    e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    demo = null;
-    drawing = [toBox(e)];
+  const pen = followPen(canvas, {
+    canDraw: () => phase !== 'done' && phase !== 'pause' && !!strokes[idx],
+    onStart: () => { demo = null; },
+    onLine: (pts) => {
+      // The whole letter (or several strokes) in one go counts too.
+      const many = checkMultiStroke(strokes, idx, pts);
+      if (many) strokeOk(pts, many);
+      else if (checkStroke(strokes[idx], pts)) strokeOk(pts);
+      else strokeWrong(pts);
+    },
   });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drawing || (penSeen && e.pointerType === 'touch')) return;
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of events.length ? events : [e]) drawing.push(toBox(ev));
-  });
-  const finish = (e) => {
-    if (!drawing || (penSeen && e.pointerType === 'touch')) return;
-    const pts = drawing;
-    drawing = null;
-    // The whole letter (or several strokes) in one go counts too.
-    const many = checkMultiStroke(strokes, idx, pts);
-    if (many) strokeOk(pts, many);
-    else if (checkStroke(strokes[idx], pts)) strokeOk(pts);
-    else strokeWrong(pts);
-  };
-  canvas.addEventListener('pointerup', finish);
-  canvas.addEventListener('pointercancel', () => { drawing = null; });
 
   function strokeOk(pts, count = 1) {
     doneInk.push(pts);

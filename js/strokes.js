@@ -4,13 +4,13 @@
 
 const STEP = 2; // spacing between points
 
-function line(x1, y1, x2, y2) {
+export function line(x1, y1, x2, y2) {
   const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / STEP));
   return Array.from({ length: n + 1 }, (_, i) => [x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]);
 }
 
 // Angles in degrees: 0 = right, 90 = down. From a to b; b < a goes anticlockwise.
-function arc(cx, cy, rx, ry, a, b) {
+export function arc(cx, cy, rx, ry, a, b) {
   const len = (Math.abs(b - a) / 360) * Math.PI * (rx + ry);
   const n = Math.max(2, Math.round(len / STEP));
   return Array.from({ length: n + 1 }, (_, i) => {
@@ -19,7 +19,7 @@ function arc(cx, cy, rx, ry, a, b) {
   });
 }
 
-const join = (...parts) => parts.flat().filter((p, i, all) =>
+export const join = (...parts) => parts.flat().filter((p, i, all) =>
   i === 0 || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 0.01);
 
 // A dot (on i and j) is a stroke of one point: a tap is enough.

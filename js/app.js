@@ -8,6 +8,7 @@ import {
   backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
 import { writeScreen, traceLetter, pickChars } from './write.js';
+import { drawScreen, traceDrawing, pickDrawings } from './draw.js';
 import { startSpellRound, spellWord, pickWords, openKeyboard, stopTyping } from './spell.js';
 import { startMathRound, sumQuestion, drawSums } from './math.js';
 
@@ -33,6 +34,7 @@ async function home() {
         el('button', { class: 'big play', onclick: () => startRound() }, icon('play'), el('span', {}, 'Spelen')),
         el('button', { class: 'big letters', onclick: lettersScreen }, el('span', { class: 'glyph' }, 'Aa'), el('span', {}, 'Letters')),
         el('button', { class: 'big write', onclick: () => writeScreen(home) }, icon('pencil'), el('span', {}, 'Schrijven')),
+        el('button', { class: 'big draw', onclick: () => drawScreen(home) }, icon('brush'), el('span', {}, 'Tekenen')),
         el('button', { class: 'big words', onclick: () => startSpellRound(home) }, icon('keyboard'), el('span', {}, 'Woorden')),
         el('button', { class: 'big math', onclick: () => startMathRound(home) }, icon('math'), el('span', {}, 'Rekenen')),
       ),
@@ -114,12 +116,12 @@ let round = null;
 
 // What a round is made of. Without numbers (a parent setting) there are more
 // letters and words instead.
-const MIX = { letter: 3, count: 1, sum: 2, word: 2, write: 2 };
-const MIX_NO_NUMBERS = { letter: 5, word: 3, write: 2 };
+const MIX = { letter: 3, count: 1, sum: 2, word: 2, write: 2, draw: 1 };
+const MIX_NO_NUMBERS = { letter: 5, word: 3, write: 2, draw: 1 };
 
 // Starts with a letter as a warm-up, and never the same kind twice in a row.
 // A word only comes after a letter or a sum: the tap on the right answer there
-// opens the keyboard (see openKeyboard). Writing has no tap, and after counting
+// opens the keyboard (see openKeyboard). Writing and drawing have no tap, and after counting
 // the keyboard would cover the things being counted aloud.
 function planRound(mix) {
   const kinds = Object.entries(mix).flatMap(([kind, n]) => Array(n).fill(kind));
@@ -147,6 +149,7 @@ async function startRound() {
     chars: s.numberRounds
       ? shuffle([...pickChars(letterSet, 1), ...pickChars('123', 1)])
       : pickChars(letterSet, mix.write),
+    drawings: pickDrawings(mix.draw),
   };
   startBuild(round.plan.length);
   preload([...PRAISE, ...RETRY]);
@@ -177,6 +180,7 @@ function nextQuestion() {
   else if (kind === 'count') numberQuestion();
   else if (kind === 'sum') sumQuestion(round.sums.pop(), n, total, nextQuestion, leaveRound, { onRight: keyboardIfWordNext });
   else if (kind === 'word') spellWord(round.words.pop(), n, total, nextQuestion, leaveRound, { single: true });
+  else if (kind === 'draw') traceDrawing(round.drawings.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
   else traceLetter(round.chars.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
 }
 
@@ -498,6 +502,7 @@ function progressLabel(key) {
   const [kind, value] = key.split(':');
   if (kind === 'letter') return `letter ${value.toUpperCase()}`;
   if (kind === 'schrijf') return `schrijven ${value}`;
+  if (kind === 'teken') return `tekenen ${value}`;
   if (kind === 'woord') return `woord ${value}`;
   if (kind === 'som') return `som ${value.replace('-', ' − ').replace('+', ' + ')}`;
   return `getal ${value}`;
