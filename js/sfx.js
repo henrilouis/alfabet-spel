@@ -97,3 +97,57 @@ export async function pop(delay = 0) {
   src.connect(lp).connect(g).connect(ctx.destination);
   src.start(t);
 }
+
+// One gliding tone; the building block for the sounds below.
+function tone(ctx, { type = 'triangle', from, to = from, start, length, volume }) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(from, start);
+  o.frequency.exponentialRampToValueAtTime(to, start + length);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+  g.gain.setValueAtTime(volume, start + length * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  o.connect(g).connect(ctx.destination);
+  o.start(start);
+  o.stop(start + length + 0.05);
+}
+
+async function tones(list, delay = 0) {
+  const ctx = audioContext();
+  if (!ctx) return;
+  await ensureRunning();
+  list.forEach((n) => tone(ctx, { ...n, start: ctx.currentTime + delay + (n.start || 0) }));
+}
+
+// Ta-tu ta-tu: a Dutch two-tone siren, kept soft.
+export function siren(delay = 0) {
+  return tones([0, 1, 2, 3].map((i) => ({ from: i % 2 ? 585 : 440, start: i * 0.32, length: 0.32, volume: 0.16 })), delay);
+}
+
+// Steam whistle: toot-toooot.
+export function toot(delay = 0) {
+  return tones([[0, 0.18], [0.26, 0.5]].flatMap(([start, length]) =>
+    [622, 740, 932].map((from) => ({ from, start, length, volume: 0.1 }))), delay);
+}
+
+// A small dog's "woef".
+export function bark(delay = 0) {
+  return tones([
+    { type: 'sawtooth', from: 520, to: 210, length: 0.13, volume: 0.16 },
+    { type: 'square', from: 300, to: 130, length: 0.15, volume: 0.1 },
+  ], delay);
+}
+
+// A friendly dragon's rumble, with the rush of the fire on top.
+export function roar(length = 1) {
+  whoosh(length);
+  return tones([{ type: 'sawtooth', from: 130, to: 60, length, volume: 0.14 }]);
+}
+
+// Jaws or a sword coming down.
+export function chop() {
+  snap();
+  return tones([{ from: 240, to: 90, length: 0.12, volume: 0.35 }]);
+}

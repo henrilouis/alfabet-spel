@@ -65,6 +65,8 @@ html, body {
   overscroll-behavior: none;
 }
 
+/* things drive off the reward screen; that should not make the page scroll sideways */
+#app { overflow-x: clip; }
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
 button {
@@ -739,6 +741,48 @@ body.typing .q-picture.small .picture.emoji { font-size: min(115px, 22vw); line-
 .finale-fireworks .c-M { animation: wave .4s ease-in-out infinite alternate; transform-origin: left center; }
 @keyframes wave { from { transform: skewY(-8deg); } to { transform: skewY(8deg); } }
 .finale-fireworks .finale-mover { animation: pop .5s; }
+
+/* moving parts: each .part turns around its own pivot from js/models.js */
+.finale-fire .finale-mover { animation: hop .45s ease-in-out .2s 2; }
+.finale-fire .part-wing { animation: flap .35s ease-in-out .2s 10 alternate; }
+.finale-fire .part-tail { animation: wag .4s ease-in-out .2s 10 alternate; }
+@keyframes hop { 50% { transform: translateY(-30px); } }
+@keyframes flap { from { transform: rotate(0); } to { transform: rotate(26deg); } }
+@keyframes wag { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+
+.finale-spray .part-ladder { animation: ladder-up 1.1s cubic-bezier(.4, 0, .3, 1) .3s both; }
+@keyframes ladder-up { to { transform: rotate(-24deg); } }
+.finale-spray .part-light rect { animation: blink .3s steps(1) .2s 12; }
+
+.finale-snap .finale-mover { animation: waddle .7s ease-in-out .3s 4; }
+.finale-snap .part-jaw { animation: jaw .7s ease-in .1s 4; }
+@keyframes waddle { 25% { transform: translateX(10px) rotate(1.5deg); } 75% { transform: translateX(-10px) rotate(-1.5deg); } }
+@keyframes jaw { 0%, 100% { transform: rotate(0); } 55%, 75% { transform: rotate(-32deg); } }
+
+.finale-steam .finale-mover { animation: rev .16s linear .2s 5, drive-off 1.1s cubic-bezier(.6, 0, .9, .4) 1s forwards, drive-in 1.2s cubic-bezier(.2, .7, .3, 1) 2.2s forwards; }
+
+.finale-fly .part-rotor { animation: rotor .12s linear .1s 34 alternate; }
+.finale-fly .finale-mover { animation: fly-round 3.4s ease-in-out .5s; }
+@keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(.12); } }
+@keyframes fly-round {
+  25% { transform: translate(6vw, -16vh) rotate(8deg); }
+  50% { transform: translate(-8vw, -22vh) rotate(-8deg); }
+  75% { transform: translate(5vw, -12vh) rotate(6deg); }
+}
+
+.finale-bark .finale-mover { animation: hop .35s ease-in-out .35s 2, hop .35s ease-in-out 1.65s 2; }
+.finale-bark .part-wag { animation: wag .16s ease-in-out .2s 22 alternate; }
+
+.finale-sail .part-ship { animation: roll 1.6s ease-in-out .2s 2; }
+.finale-sail .c-B { animation: swell .8s ease-in-out .2s 4 alternate; }
+@keyframes roll { 25% { transform: translateY(-6px) rotate(-6deg); } 75% { transform: translateY(-6px) rotate(6deg); } }
+@keyframes swell { from { transform: translateX(0); } to { transform: translateX(10px); } }
+
+.finale-spin .finale-mover { animation: whirl .3s linear .3s 6; }
+.finale-spin .part-sword { animation: slash .5s cubic-bezier(.4, 0, .2, 1) 2.15s; }
+@keyframes whirl { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes slash { 30% { transform: rotate(-40deg); } 60% { transform: rotate(75deg); } }
+
 .mini-brick {
   position: absolute;
   width: 18px;
