@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, serve from cache, update in the background.
-const CACHE = 'alfabet-v28';
+const CACHE = 'alfabet-v29';
 const PICTURES = [
   'aap', 'aardbei', 'ananas', 'anker', 'appel', 'auto', 'avocado', 'bal', 'ballon', 'banaan',
   'beer', 'bij', 'bloem', 'blok', 'boek', 'boom', 'boot', 'broccoli', 'brood', 'bus',
@@ -22,7 +22,7 @@ const PICTURES = [
   'zebra', 'zeehond', 'zeep', 'zon', 'zwaan',
 ].map((n) => `images/woorden/${n}.svg`);
 const FILES = [
-  './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/speech.js', 'js/store.js', 'js/phrases.js', 'js/ui.js', 'js/write.js', 'js/strokes.js', 'js/spell.js', 'js/math.js', 'js/build.js', 'js/models.js', 'js/sfx.js', 'audio/index.json',
+  './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/speech.js', 'js/store.js', 'js/phrases.js', 'js/ui.js', 'js/write.js', 'js/strokes.js', 'js/ink.js', 'js/draw.js', 'js/drawings.js', 'js/spell.js', 'js/math.js', 'js/build.js', 'js/models.js', 'js/sfx.js', 'audio/index.json',
   'manifest.webmanifest', 'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2',
   'fonts/archivo-black-latin-400-normal.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...PICTURES,

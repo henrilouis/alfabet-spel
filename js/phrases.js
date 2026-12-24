@@ -3,6 +3,7 @@
 // A "part" is either a string (played from a recording if there is one,
 // otherwise spoken by the device voice) or an item's name.
 import { ALPHABET, STARTER_WORDS, NUMBER_WORDS, PRAISE, RETRY, firstLetter } from './data.js';
+import { DRAWINGS } from './drawings.js';
 
 const L = (letter) => letter.toUpperCase();
 const isDigit = (c) => /^[0-9]$/.test(c);
@@ -39,6 +40,11 @@ export const phrases = {
   writeRetry: () => ['Begin bij de groene stip.'],
   writeMemory: (praise) => [praise, 'Nu uit je hoofd!'],
   writeDone: (praise, char) => [praise, `Je kunt de ${isDigit(char) ? NUMBER_WORDS[char] : L(char)} schrijven!`],
+  drawStart: (d) => [`Teken ${d.name}.`, d.steps[0].say],
+  drawStep: (step) => [step.say],
+  drawFollow: () => ['Volg de stippeltjes.'],
+  drawAlone: (praise) => [praise, 'Nu helemaal zelf!'],
+  drawDone: (praise, d) => [praise, `Je hebt ${d.name} getekend!`],
 };
 
 // All fixed strings, for the generator.
@@ -60,6 +66,13 @@ export function allFixedPhrases() {
   }
   add(phrases.writeRetry());
   add(phrases.writeMemory(''));
+  for (const d of DRAWINGS) {
+    add(phrases.drawStart(d));
+    d.steps.forEach((step) => add(phrases.drawStep(step)));
+    add(phrases.drawDone('', d));
+  }
+  add(phrases.drawFollow());
+  add(phrases.drawAlone(''));
   for (const w of STARTER_WORDS) {
     const item = { name: w.word, letter: firstLetter(w.word) };
     add(phrases.letterIntro(item.letter, item));
