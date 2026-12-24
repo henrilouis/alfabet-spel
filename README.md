@@ -5,7 +5,7 @@ Een speelse app om het (Nederlandse) alfabet en de cijfers te leren, gemaakt voo
 ## Wat zit erin
 
 - **Letters**: tik op een letter om hem te horen, met een plaatje ("kaa van kat").
-- **Spelen**: een ronde van 10 vragen. Bij een plaatje kies je de goede beginletter. Tussendoor zitten telrondes, waarin 7, 8 en 9 vaker voorkomen. Elke ronde levert een ster op.
+- **Spelen**: een ronde van 10 vragen waarin alles door elkaar komt: 3 keer de goede beginletter bij een plaatje kiezen, 1 keer tellen (vaker 7, 8 en 9), 2 sommen, 2 woorden typen, en een letter en een cijfer schrijven. Nooit twee keer hetzelfde soort vraag achter elkaar. Elke ronde levert een ster op. Zonder cijfers (instelling bij Ouders) zijn het 5 letters, 3 woorden en 2 letters om te schrijven.
 - **Schrijven**: letters overtrekken met vinger of Apple Pencil. Een groene stip laat zien waar je begint en een oranje stip doet de beweging voor. Elke streek wordt gecontroleerd op beginpunt, richting en vorm. Daarna schrijf je de letter uit je hoofd. Zodra de Pencil gebruikt wordt, tekent een rustende hand niet meer mee. De vormen en schrijfvolgorde staan in `js/strokes.js`.
 - **Schrijven-ronde**: 5 letters (of cijfers) achter elkaar overtrekken, met een ster aan het eind.
 - **Woorden**: bij een plaatje het woord intypen. Na twee foute letters verschijnt de goede letter vaag in het vakje. Typen gaat met het toetsenbord van de iPad (autocorrectie staat uit). Rondes van 5 woorden van maximaal 5 letters; favorieten doen ook mee.
