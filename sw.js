@@ -1,9 +1,31 @@
 // Offline support: cache the app shell, serve from cache, update in the background.
-const CACHE = 'alfabet-v24';
+const CACHE = 'alfabet-v25';
+const PICTURES = [
+  'aap', 'aardbei', 'ananas', 'anker', 'appel', 'auto', 'avocado', 'bal', 'ballon', 'banaan',
+  'beer', 'bij', 'bloem', 'blok', 'boek', 'boom', 'boot', 'broccoli', 'brood', 'bus',
+  'cactus', 'cadeau', 'circus', 'citroen', 'clown', 'computer', 'deur', 'dino', 'dolfijn', 'doos',
+  'draak', 'druif', 'duif', 'duim', 'eekhoorn', 'eend', 'eenhoorn', 'egel', 'ei', 'emmer',
+  'ezel', 'fee', 'fiets', 'flamingo', 'fles', 'frietjes', 'garnaal', 'geit', 'giraf', 'gitaar',
+  'gorilla', 'haai', 'haan', 'hamer', 'hamster', 'hart', 'helikopter', 'hoed', 'hond', 'honing',
+  'huis', 'iglo', 'inktvis', 'jas', 'jojo', 'jongen', 'jurk', 'kaars', 'kaas', 'kasteel',
+  'kat', 'kers', 'kerstboom', 'kikker', 'kip', 'koala', 'koe', 'koekje', 'konijn', 'kreeft',
+  'krokodil', 'kroon', 'lama', 'lamp', 'leeuw', 'lepel', 'lieveheersbeestje', 'lolly', 'luipaard', 'maan',
+  'mand', 'mango', 'melk', 'mier', 'mug', 'muis', 'naald', 'nest', 'neus', 'neushoorn',
+  'nijlpaard', 'ninja', 'olifant', 'oma', 'oog', 'opa', 'otter', 'paard', 'paddenstoel', 'pan',
+  'panda', 'paraplu', 'pauw', 'peer', 'pet', 'pinda', 'pinguin', 'pizza', 'potlood', 'puzzel',
+  'quad', 'radio', 'raket', 'rat', 'regenboog', 'ring', 'robot', 'roos', 'rugzak', 'rups',
+  'schaap', 'schelp', 'schoen', 'school', 'sinaasappel', 'slak', 'slang', 'slee', 'sleutel', 'sneeuwpop',
+  'sok', 'spin', 'step', 'ster', 'stoel', 'taart', 'tand', 'tas', 'telefoon', 'tent',
+  'tijger', 'tomaat', 'tractor', 'trein', 'trommel', 'trompet', 'ufo', 'ui', 'uil', 'varken',
+  'vis', 'vlag', 'vliegtuig', 'vlinder', 'voet', 'vogel', 'vork', 'vos', 'vulkaan', 'vuur',
+  'walvis', 'watermeloen', 'wiel', 'wolf', 'wolk', 'worm', 'wortel', 'xylofoon', 'yoga', 'zaag',
+  'zebra', 'zeehond', 'zeep', 'zon', 'zwaan',
+].map((n) => `images/woorden/${n}.svg`);
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/speech.js', 'js/store.js', 'js/phrases.js', 'js/ui.js', 'js/write.js', 'js/strokes.js', 'js/spell.js', 'js/math.js', 'js/build.js', 'js/sfx.js', 'audio/index.json',
   'manifest.webmanifest', 'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-700-normal.woff2',
   'fonts/archivo-black-latin-400-normal.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  ...PICTURES,
 ];
 
 self.addEventListener('install', (e) => {

@@ -1,5 +1,5 @@
 import {
-  ALPHABET, STARTER_WORDS, COUNT_EMOJI, PRAISE, RETRY, firstLetter,
+  ALPHABET, STARTER_WORDS, COUNT_PICTURES, PRAISE, RETRY, firstLetter,
 } from './data.js';
 import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
@@ -19,7 +19,7 @@ const NUMBER_QUESTIONS = new Set([3, 7]); // 0-based positions in a round
 
 async function allItems() {
   const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
-  const starters = STARTER_WORDS.map((w) => ({ name: w.word, letter: firstLetter(w.word), emoji: w.emoji, image: w.image }));
+  const starters = STARTER_WORDS.map((w) => ({ name: w.word, letter: firstLetter(w.word), image: w.image }));
   return { favs, starters, all: [...favs, ...starters] };
 }
 
@@ -242,7 +242,7 @@ function numberQuestion() {
   const favWithImage = round.items.favs.filter((f) => f.image);
   const thing = favWithImage.length && Math.random() < 0.5
     ? { image: pick(favWithImage).image }
-    : { emoji: pick(COUNT_EMOJI) };
+    : { image: pick(COUNT_PICTURES) };
 
   // Lay things out in rows of five, like a ten-frame, so counting is easier.
   const frame = el('div', { class: 'ten-frame', 'aria-label': `${target} dingen` });
