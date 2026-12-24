@@ -33,11 +33,23 @@ function typingField() {
   });
   input.addEventListener('focus', () => document.body.classList.add('typing'));
   input.addEventListener('blur', () => document.body.classList.remove('typing'));
+  // The field can have focus without a keyboard on screen. Then the button to
+  // open it has to stay, so look at how much of the screen is covered.
+  const viewport = window.visualViewport;
+  viewport?.addEventListener('resize', () => {
+    document.body.classList.toggle('keyboard-open', window.innerHeight - viewport.height > 120);
+  });
   document.body.append(input);
   return input;
 }
 
-function stopTyping() {
+// The iPad only opens its keyboard while handling a tap. Call this directly in
+// a tap handler (before any await) when a word comes next.
+export function openKeyboard() {
+  typingField().focus();
+}
+
+export function stopTyping() {
   currentPress = null;
   input?.blur();
 }
@@ -70,9 +82,13 @@ function drawWords(pool, n) {
   return out.map((name) => pool.find((w) => w.name === name));
 }
 
+export async function pickWords(n) {
+  return drawWords(await wordPool(), n);
+}
+
 export async function startSpellRound(goHome) {
-  const pool = await wordPool();
-  const words = drawWords(pool, ROUND_SIZE);
+  openKeyboard();
+  const words = await pickWords(ROUND_SIZE);
   startBuild(words.length);
   let i = 0;
   const next = () => {
@@ -86,7 +102,9 @@ export async function startSpellRound(goHome) {
   next();
 }
 
-function spellWord(item, n, total, next, goHome) {
+// `single`: a word between other kinds of questions, so the keyboard has to
+// close again afterwards.
+export function spellWord(item, n, total, next, goHome, { single = false } = {}) {
   const word = item.name.toLowerCase();
   let pos = 0;
   let wrongHere = 0;
@@ -95,7 +113,9 @@ function spellWord(item, n, total, next, goHome) {
   const field = typingField();
   const slots = [...word].map(() => el('span', { class: 'slot' }));
   const focusField = () => field.focus();
-  const typeButton = el('button', { class: 'pill type-button', onclick: focusField }, icon('keyboard'), 'Tik hier om te typen');
+  // Leaving the field first makes the iPad open the keyboard again.
+  const reopen = () => { field.blur(); field.focus(); };
+  const typeButton = el('button', { class: 'pill type-button', onclick: reopen }, icon('keyboard'), 'Tik hier om te typen');
 
   function markCurrent() {
     slots.forEach((s, i) => s.classList.toggle('now', i === pos && !finished));
@@ -143,7 +163,7 @@ function spellWord(item, n, total, next, goHome) {
   const leave = (to) => () => {
     if (left) return;
     left = true;
-    if (to !== next) stopTyping();
+    if (single || to !== next) stopTyping();
     to();
   };
 
@@ -158,7 +178,6 @@ function spellWord(item, n, total, next, goHome) {
   ));
   markCurrent();
   speak(prompt);
-  // Keeps the keyboard open from the previous word; on the first word the
-  // iPad only opens it after a tap on the button.
+  // Usually it already has focus, from openKeyboard() or the previous word.
   focusField();
 }

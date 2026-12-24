@@ -7,15 +7,12 @@ import {
   pick, shuffle, weightedPick, el, showLetter, picture, screen,
   backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
-import { writeScreen } from './write.js';
-import { startSpellRound } from './spell.js';
-import { startMathRound } from './math.js';
+import { writeScreen, traceLetter, pickChars } from './write.js';
+import { startSpellRound, spellWord, pickWords, openKeyboard, stopTyping } from './spell.js';
+import { startMathRound, sumQuestion, drawSums } from './math.js';
 
 const backButton = (to = home) => back(to);
 import { favourites, settings, progress, resizeImage } from './store.js';
-
-const ROUND_LENGTH = 10;
-const NUMBER_QUESTIONS = new Set([3, 7]); // 0-based positions in a round
 
 async function allItems() {
   const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
@@ -115,20 +112,72 @@ function highlightFirst(name) {
 
 let round = null;
 
+// What a round is made of. Without numbers (a parent setting) there are more
+// letters and words instead.
+const MIX = { letter: 3, count: 1, sum: 2, word: 2, write: 2 };
+const MIX_NO_NUMBERS = { letter: 5, word: 3, write: 2 };
+
+// Starts with a letter as a warm-up, and never the same kind twice in a row.
+// A word only comes after a letter or a sum: the tap on the right answer there
+// opens the keyboard (see openKeyboard). Writing has no tap, and after counting
+// the keyboard would cover the things being counted aloud.
+function planRound(mix) {
+  const kinds = Object.entries(mix).flatMap(([kind, n]) => Array(n).fill(kind));
+  let plan;
+  do plan = shuffle(kinds);
+  while (plan[0] !== 'letter' || plan.some((k, i) => k === plan[i - 1]
+    || (k === 'word' && !['letter', 'sum'].includes(plan[i - 1]))));
+  return plan;
+}
+
 async function startRound() {
-  const items = await allItems();
-  round = { n: 0, items, recent: [] };
-  startBuild(ROUND_LENGTH);
+  const s = settings.get();
+  const mix = s.numberRounds ? MIX : MIX_NO_NUMBERS;
+  const letterSet = s.uppercase ? 'ABC' : 'abc';
+  const [items, words] = await Promise.all([allItems(), pickWords(mix.word)]);
+  round = {
+    n: 0,
+    plan: planRound(mix),
+    items,
+    recent: [],
+    words,
+    wordNames: words.map((w) => w.name),
+    sums: mix.sum ? drawSums(mix.sum) : [],
+    // One letter and one digit, or only letters without numbers.
+    chars: s.numberRounds
+      ? shuffle([...pickChars(letterSet, 1), ...pickChars('123', 1)])
+      : pickChars(letterSet, mix.write),
+  };
+  startBuild(round.plan.length);
   preload([...PRAISE, ...RETRY]);
   nextQuestion();
 }
 
+function leaveRound() {
+  round = null;
+  stopTyping();
+  home();
+}
+
+function keyboardIfWordNext() {
+  if (round.plan[round.n] === 'word') openKeyboard();
+}
+
+// Go on after the praise, unless he left the round in the meantime.
+function nextSoon(current) {
+  setTimeout(() => { if (round === current) nextQuestion(); }, 400);
+}
+
 function nextQuestion() {
-  if (round.n >= ROUND_LENGTH) return roundDone();
-  const isNumber = settings.get().numberRounds && NUMBER_QUESTIONS.has(round.n);
-  round.n++;
-  if (isNumber) numberQuestion();
-  else letterQuestion();
+  const total = round.plan.length;
+  if (round.n >= total) return roundDone();
+  const kind = round.plan[round.n++];
+  const { n } = round;
+  if (kind === 'letter') letterQuestion();
+  else if (kind === 'count') numberQuestion();
+  else if (kind === 'sum') sumQuestion(round.sums.pop(), n, total, nextQuestion, leaveRound, { onRight: keyboardIfWordNext });
+  else if (kind === 'word') spellWord(round.words.pop(), n, total, nextQuestion, leaveRound, { single: true });
+  else traceLetter(round.chars.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
 }
 
 function difficulty(key) {
@@ -172,8 +221,10 @@ function letterAgainSoon(letter) {
 }
 
 function letterQuestion() {
+  const current = round;
   const { favs, all } = round.items;
-  const fresh = (list) => list.filter((i) => !round.recent.includes(i.name));
+  // Not a picture he just had, or one he has to spell in this round.
+  const fresh = (list) => list.filter((i) => !round.recent.includes(i.name) && !round.wordNames.includes(i.name));
   let item;
   // About a third of the questions use one of his favourites, when there are any.
   const freshFavs = fresh(favs);
@@ -203,13 +254,14 @@ function letterQuestion() {
     onclick: async (e) => {
       const btn = e.currentTarget;
       if (l === item.letter) {
+        keyboardIfWordNext();
         progress.record(`letter:${l}`, wrongTries === 0);
         buttons.forEach((b) => { b.disabled = true; });
         btn.classList.add('right');
         nameLine.classList.remove('hidden');
         correct();
         await speak(phrases.correct(pick(PRAISE), item));
-        setTimeout(nextQuestion, 400);
+        nextSoon(current);
       } else {
         if (wrongTries === 0) letterAgainSoon(item.letter);
         wrongTries++;
@@ -221,8 +273,8 @@ function letterQuestion() {
   }, showLetter(l)));
 
   screen(el('main', { class: 'question' },
-    backButton(),
-    roundDots(round.n, ROUND_LENGTH),
+    backButton(leaveRound),
+    roundDots(round.n, round.plan.length),
     buildPanel(),
     pic, nameLine,
     el('div', { class: 'choices' }, buttons),
@@ -231,6 +283,7 @@ function letterQuestion() {
 }
 
 function numberQuestion() {
+  const current = round;
   // 7, 8 and 9 are the tricky ones, so they come up much more often.
   const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const target = weightedPick(numbers, (n) =>
@@ -265,7 +318,7 @@ function numberQuestion() {
         correct();
         await countAloud(frame, target);
         await speak(phrases.rightNumber(pick(PRAISE), n));
-        setTimeout(nextQuestion, 400);
+        nextSoon(current);
       } else {
         wrongTries++;
         btn.classList.add('wrong');
@@ -277,8 +330,8 @@ function numberQuestion() {
   }, String(n)));
 
   screen(el('main', { class: 'question number-question' },
-    backButton(),
-    roundDots(round.n, ROUND_LENGTH),
+    backButton(leaveRound),
+    roundDots(round.n, round.plan.length),
     buildPanel(),
     el('button', { class: 'q-prompt', onclick: () => speak(prompt) }, 'Hoeveel?', icon('sound')),
     frame,
@@ -360,7 +413,7 @@ async function parentScreen() {
       el('label', {}, 'Naam van je kind ', nameInput),
       el('p', { class: 'small' }, 'De letters van zijn naam komen vaker voor en zijn gemarkeerd bij Letters.'),
       el('label', { class: 'check' }, caseToggle, ' Hoofdletters gebruiken (uit = kleine letters, zoals op school)'),
-      el('label', { class: 'check' }, numToggle, ' Telrondes tussendoor (vaker 7, 8 en 9)'),
+      el('label', { class: 'check' }, numToggle, ' Spelen: ook tellen, sommen en cijfers (uit = alleen letters en woorden)'),
       el('label', { class: 'check' }, minusToggle, ' Rekenen: ook minsommen (uit = alleen plus)'),
     ),
 

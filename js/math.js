@@ -37,14 +37,20 @@ function migrateMinus() {
   localStorage.setItem('alfabet-spel:min-aan', '1');
 }
 
-export function startMathRound(goHome) {
+// Pick n different sums, the ones he finds hard more often.
+export function drawSums(n) {
   migrateMinus();
   const pool = allSums(settings.get().minus);
   const sums = [];
-  while (sums.length < ROUND_SIZE) {
+  while (sums.length < n) {
     const s = weightedPick(pool.filter((x) => !sums.includes(x)), difficulty);
     sums.push(s);
   }
+  return sums;
+}
+
+export function startMathRound(goHome) {
+  const sums = drawSums(ROUND_SIZE);
   startBuild(sums.length);
   let i = 0;
   const next = () => {
@@ -55,7 +61,7 @@ export function startMathRound(goHome) {
   next();
 }
 
-function sumQuestion(sum, n, total, next, goHome) {
+export function sumQuestion(sum, n, total, next, goHome, { onRight } = {}) {
   const { a, b, op, answer } = sum;
   const thing = { image: pick(COUNT_PICTURES) };
   let left = false;
@@ -96,6 +102,7 @@ function sumQuestion(sum, n, total, next, goHome) {
     onclick: async (e) => {
       const btn = e.currentTarget;
       if (x === answer) {
+        onRight?.();
         progress.record(`som:${a}${op}${b}`, wrongTries === 0);
         buttons.forEach((bt) => { bt.disabled = true; });
         btn.classList.add('right');

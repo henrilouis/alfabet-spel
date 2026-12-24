@@ -43,15 +43,20 @@ export function writeScreen(goHome) {
 // A round: a few letters in a row, traced once each, with a star at the end.
 const ROUND_SIZE = 5;
 
-function startWriteRound(goHome) {
+// Pick n characters from a set ('ABC', 'abc' or '123').
+export function pickChars(set, n) {
   const written = progress.get();
   const nameLetters = settings.get().childName.toLowerCase();
   // Letters he hasn't written yet first, then the ones he wrote least.
-  const chars = shuffle(SETS[currentSet])
+  return shuffle(SETS[set])
     .map((c) => ({ c, score: (written[`schrijf:${c}`]?.goed || 0) - (nameLetters.includes(c.toLowerCase()) ? 0.5 : 0) + Math.random() }))
     .sort((a, b) => a.score - b.score)
-    .slice(0, ROUND_SIZE)
+    .slice(0, n)
     .map((x) => x.c);
+}
+
+function startWriteRound(goHome) {
+  const chars = pickChars(currentSet, ROUND_SIZE);
   const round = { chars, i: 0 };
   startBuild(chars.length);
   const next = () => {
@@ -62,7 +67,9 @@ function startWriteRound(goHome) {
   next();
 }
 
-function traceLetter(char, goHome, round = null) {
+// `round`: { n, total, next } inside a round, plus `back` when the back button
+// should not go to the Schrijven screen.
+export function traceLetter(char, goHome, round = null) {
   const strokes = strokesFor(char);
   let phase = 'trace'; // then 'memory', then 'done'
   let idx = 0;
@@ -86,7 +93,7 @@ function traceLetter(char, goHome, round = null) {
   let scale = 1;
   function layout() {
     const maxW = Math.min(window.innerWidth - 32, 640);
-    const maxH = window.innerHeight - 200;
+    const maxH = window.innerHeight - (round ? 245 : 200); // the round dots need room too
     const w = Math.max(200, Math.min(maxW, (maxH * 100) / 120));
     scale = w / 100;
     const dpr = window.devicePixelRatio || 1;
@@ -304,7 +311,7 @@ function traceLetter(char, goHome, round = null) {
   };
 
   screen(el('main', { class: 'write-screen' },
-    backButton(leave(() => writeScreen(goHome))),
+    backButton(leave(round?.back ?? (() => writeScreen(goHome)))),
     round ? roundDots(round.n, round.total) : null,
     round ? buildPanel() : null,
     stars,
