@@ -18,6 +18,8 @@ const BROWN = '#c98a4b';
 const SKIN = '#ffd9b8';
 const WHITE = '#ffffff';
 const GREY = '#8d8a99';
+const SILVER = '#d3d1dc';
+const SAND = '#f3cf98';
 const INK = '#111111';
 
 const path = (...pts) => join(...pts.slice(1).map((p, i) => line(...pts[i], ...p)));
@@ -158,6 +160,89 @@ export const DRAWINGS = [
       { say: 'Dan de ogen.', parts: [dot(42, 23), dot(57, 23)] },
       { say: 'Nu de neus.', parts: [open(path([49, 28], [72, 33], [49, 37]), ORANGE)] },
       { say: 'En de knopen.', parts: [dot(50, 58), dot(50, 70), dot(50, 82)] },
+    ],
+  },
+  {
+    id: 'spook', name: 'het spook', move: 'rock',
+    steps: [
+      { say: 'Eerst het lange lijf.', parts: [shape(join(
+        arc(50, 44, 30, 34, 0, -180), line(20, 44, 20, 88),
+        ...[20, 40, 60].map((x) => bend([x, 88], [x + 10, 74], [x + 20, 88])), line(80, 88, 80, 44)), SKY)] },
+      { say: 'Dan de ogen.', parts: [dot(39, 40, INK, 3.6), dot(61, 40, INK, 3.6)] },
+      { say: 'En de open mond.', parts: [circle(RED, 50, 58, 8)] },
+    ],
+  },
+  {
+    id: 'robot', name: 'de robot', move: 'hop',
+    steps: [
+      { say: 'Eerst het vierkante hoofd.', parts: [poly(SILVER, [18, 32], [18, 90], [82, 90], [82, 32])] },
+      { say: 'Nu de antenne.', parts: [open(line(50, 32, 50, 13))] },
+      { say: 'Dan het lampje.', parts: [dot(50, 9, RED, 4.5)] },
+      { say: 'Nu de ronde ogen.', parts: [circle(YELLOW, 36, 51, 9), circle(YELLOW, 64, 51, 9)] },
+      { say: 'En de mond.', parts: [poly(WHITE, [32, 69], [32, 81], [68, 81], [68, 69])] },
+    ],
+  },
+  {
+    id: 'ninja', name: 'de ninja', move: 'hop',
+    steps: [
+      { say: 'Eerst het ronde hoofd.', parts: [circle(RED, 46, 54, 36)] },
+      { say: 'Nu de strook voor de ogen.', parts: [poly(SKIN, [12, 42], [12, 62], [80, 62], [80, 42])] },
+      { say: 'Dan de ogen.', parts: [dot(34, 52), dot(58, 52)] },
+      { say: 'En de knoop.', parts: [poly(YELLOW, [81, 50], [97, 34], [97, 62])] },
+    ],
+  },
+  {
+    id: 'piraat', name: 'de piraat', move: 'rock',
+    steps: [
+      { say: 'Eerst het ronde hoofd.', parts: [circle(SKIN, 50, 58, 32)] },
+      { say: 'Nu de hoofddoek.', parts: [shape(join(arc(50, 46, 35, 34, 0, -180), line(15, 46, 85, 46)), RED)] },
+      { say: 'Dan het ooglapje.', parts: [circle(GREY, 63, 58, 9)] },
+      { say: 'Nu het oog.', parts: [dot(38, 58)] },
+      { say: 'En de mond.', parts: [open(arc(50, 70, 12, 9, 160, 20))] },
+    ],
+  },
+  {
+    id: 'monster', name: 'het monster', move: 'hop',
+    steps: [
+      { say: 'Eerst het dikke lijf.', parts: [circle(GREEN, 50, 58, 38, 34)] },
+      { say: 'Nu de hoorns.', parts: [
+        open(path([23, 34], [16, 8], [40, 25.2]), ORANGE), open(path([77, 34], [84, 8], [60, 25.2]), ORANGE)] },
+      { say: 'Dan het grote oog.', parts: [circle(WHITE, 50, 45, 13)] },
+      { say: 'Nu het zwarte puntje.', parts: [dot(50, 46, INK, 4.5)] },
+      { say: 'Dan de grote mond.', parts: [shape(join(line(26, 66, 74, 66), arc(50, 66, 24, 17, 0, 180)), RED)] },
+      { say: 'En de tanden.', parts: [open(path([33, 66], [39, 76], [45, 66]), WHITE), open(path([55, 66], [61, 76], [67, 66]), WHITE)] },
+    ],
+  },
+  {
+    id: 'hond', name: 'de hond', move: 'hop',
+    steps: [
+      { say: 'Eerst het ronde hoofd.', parts: [circle(SAND, 50, 50, 30, 34)] },
+      { say: 'Nu de lange oren.', parts: [circle(BROWN, 17, 44, 11, 24), circle(BROWN, 83, 44, 11, 24)] },
+      { say: 'Dan de ogen.', parts: [dot(39, 42), dot(61, 42)] },
+      { say: 'Nu de neus.', parts: [dot(50, 56, INK, 5)] },
+      { say: 'En de tong.', parts: [shape(join(line(41, 68, 59, 68), arc(50, 68, 9, 22, 0, 180)), PINK)] },
+    ],
+  },
+  {
+    id: 'leeuw', name: 'de leeuw', move: 'rock',
+    steps: [
+      { say: 'Eerst de grote manen.', parts: [circle(ORANGE, 50, 50, 43)] },
+      { say: 'Nu het ronde hoofd.', parts: [circle(YELLOW, 50, 52, 28)] },
+      { say: 'Dan de ogen.', parts: [dot(39, 46), dot(61, 46)] },
+      { say: 'Nu de neus.', parts: [dot(50, 56, BROWN, 4)] },
+      { say: 'En de mond.', parts: [open(join(arc(43, 64, 7, 7, 180, 0), arc(57, 64, 7, 7, 180, 0)))] },
+    ],
+  },
+  {
+    id: 'prinses', name: 'de prinses', move: 'rock',
+    steps: [
+      { say: 'Eerst het ronde hoofd.', parts: [circle(SKIN, 50, 62, 26)] },
+      { say: 'Nu de kroon.', parts: [poly(YELLOW, [28, 42], [24, 14], [38, 27], [50, 8], [62, 27], [76, 14], [72, 42])] },
+      { say: 'Dan de ogen.', parts: [dot(41, 59), dot(59, 59)] },
+      { say: 'Nu de mond.', parts: [open(arc(50, 66, 10, 9, 160, 20))] },
+      { say: 'En het lange haar.', parts: [
+        shape(join(bend([26, 50], [-6, 74], [22, 94]), line(22, 94, 26, 50)), PURPLE),
+        shape(join(bend([74, 50], [106, 74], [78, 94]), line(78, 94, 74, 50)), PURPLE)] },
     ],
   },
 ];
