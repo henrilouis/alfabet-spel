@@ -5,7 +5,8 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { settings, progress } from './store.js';
 import {
-  el, screen, backButton, picture, pick, shuffle, weightedPick, roundDots, rewardScreen, startBuild, buildPanel, correct,
+  el, screen, backButton, picture, pick, shuffle, weightedPick, roundDots, rewardScreen, startBuild, buildPanel, correct, countAlong,
+  preloadCount,
 } from './ui.js';
 
 const ROUND_SIZE = 5;
@@ -87,6 +88,7 @@ export function sumQuestion(sum, n, total, next, goHome, { onRight } = {}) {
   }
   // The things that make up the answer, for counting along.
   const answerCells = op === '+' ? cells.slice(0, a + b) : cells.slice(0, a - b);
+  preloadCount(answer);
 
   const opSign = op === '+' ? '+' : '−';
   const answerBox = el('span', { class: 'sum-answer' }, '?');
@@ -132,12 +134,3 @@ export function sumQuestion(sum, n, total, next, goHome, { onRight } = {}) {
   ));
   speak(phrases.sumAsk(sum));
 }
-
-async function countAlong(cells) {
-  for (let i = 0; i < cells.length; i++) {
-    cells[i].classList.add('counted');
-    await speak(phrases.count(i + 1));
-  }
-  setTimeout(() => cells.forEach((c) => c.classList.remove('counted')), 800);
-}
-

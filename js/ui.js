@@ -1,6 +1,6 @@
 // Small UI helpers shared by the screens.
 import { settings, progress } from './store.js';
-import { speak } from './speech.js';
+import { speak, countTo, preload } from './speech.js';
 import { phrases } from './phrases.js';
 import { Build, burst } from './build.js';
 
@@ -110,6 +110,19 @@ export function correct() {
   else celebrate();
 }
 
+
+const countWords = (n) => Array.from({ length: n }, (_, i) => phrases.count(i + 1)[0]);
+
+// Fetch the numbers while he is still thinking, so counting doesn't wait on the network.
+export const preloadCount = (n) => preload(countWords(n));
+
+// Count the cells out loud, lighting up each one as its number sounds.
+export async function countAlong(cells) {
+  const clear = () => cells.forEach((c) => c.classList.remove('counted'));
+  const finished = await countTo(countWords(cells.length), (i) => cells[i].classList.add('counted'));
+  if (finished) setTimeout(clear, 800);
+  else clear();
+}
 
 // Progress squares at the top of a round; n is the current question (1-based).
 export function roundDots(n, total) {
