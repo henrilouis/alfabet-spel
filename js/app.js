@@ -6,6 +6,7 @@ import { phrases } from './phrases.js';
 import {
   pick, shuffle, weightedPick, el, showLetter, picture, screen,
   backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
+  countAlong, preloadCount,
 } from './ui.js';
 import { writeScreen, traceLetter, pickChars } from './write.js';
 import { drawScreen, traceDrawing, pickDrawings } from './draw.js';
@@ -302,12 +303,17 @@ function numberQuestion() {
     : { image: pick(COUNT_PICTURES) };
 
   // Lay things out in rows of five, like a ten-frame, so counting is easier.
+  const cells = [];
   const frame = el('div', { class: 'ten-frame', 'aria-label': `${target} dingen` });
   for (let i = 0; i < 10; i++) {
     const cell = el('div', { class: 'cell' });
-    if (i < target) cell.append(picture(thing, 'count-item'));
+    if (i < target) {
+      cell.append(picture(thing, 'count-item'));
+      cells.push(cell);
+    }
     frame.append(cell);
   }
+  preloadCount(target);
 
   const prompt = phrases.howMany();
   let wrongTries = 0;
@@ -320,7 +326,7 @@ function numberQuestion() {
         buttons.forEach((b) => { b.disabled = true; });
         btn.classList.add('right');
         correct();
-        await countAloud(frame, target);
+        await countAlong(cells);
         await speak(phrases.rightNumber(pick(PRAISE), n));
         nextSoon(current);
       } else {
@@ -328,7 +334,7 @@ function numberQuestion() {
         btn.classList.add('wrong');
         btn.disabled = true;
         await speak(phrases.wrongNumber(n));
-        countAloud(frame, target);
+        countAlong(cells);
       }
     },
   }, String(n)));
@@ -342,17 +348,6 @@ function numberQuestion() {
     el('div', { class: 'choices' }, buttons),
   ));
   speak(prompt);
-}
-
-// Light up each item while counting; optionally speak along.
-async function countAloud(frame, target, speakAlong = true) {
-  const cells = [...frame.querySelectorAll('.cell')].slice(0, target);
-  for (let i = 0; i < cells.length; i++) {
-    cells[i].classList.add('counted');
-    if (speakAlong) await speak(phrases.count(i + 1));
-    else await new Promise((r) => setTimeout(r, 450));
-  }
-  setTimeout(() => cells.forEach((c) => c.classList.remove('counted')), 800);
 }
 
 function roundDone() {
