@@ -2,98 +2,7 @@
 // a model. When the round is done, the model comes alive.
 import { snap, whoosh, fanfare, pop, siren, toot, bark, roar, chop } from './sfx.js';
 import { COLORS, MODELS } from './models.js';
-
-const U = 20; // brick unit in SVG units
-const NS = 'http://www.w3.org/2000/svg';
-
-function svg(tag, attrs = {}) {
-  const n = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  return n;
-}
-
-// Split each row into bricks of 1-3 units, staggered like real brickwork.
-// A brick never crosses the edge of a moving part.
-function toBricks({ rows, parts = [] }) {
-  const partAt = (x, y) => parts.find((p) => p.boxes.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b));
-  const bricks = [];
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const c = row[x];
-      if (c === '.') { x++; continue; }
-      const part = partAt(x, y);
-      let run = 1;
-      while (x + run < row.length && row[x + run] === c && partAt(x + run, y) === part) run++;
-      let pos = x;
-      let first = true;
-      while (pos < x + run) {
-        const left = x + run - pos;
-        let w = Math.min(left, first && y % 2 ? 2 : 3);
-        if (left - w === 1 && w > 1) w--; // avoid a lonely 1-unit brick at the end
-        bricks.push({ x: pos, y, w, color: c, part });
-        pos += w;
-        first = false;
-      }
-      x += run;
-    }
-  });
-  // Studs on top where nothing sits above.
-  bricks.forEach((b) => {
-    b.studs = [];
-    for (let i = 0; i < b.w; i++) {
-      const above = rows[b.y - 1]?.[b.x + i];
-      if (!above || above === '.') b.studs.push(b.x + i);
-    }
-  });
-  return bricks;
-}
-
-function drawBrick(b) {
-  const g = svg('g', { class: `brick c-${b.color}` });
-  const fill = COLORS[b.color];
-  b.studs.forEach((sx) => {
-    g.append(svg('rect', {
-      x: sx * U + 5, y: b.y * U - 4, width: U - 10, height: 6, rx: 1.5, fill, stroke: '#111', 'stroke-width': 2,
-    }));
-  });
-  g.append(svg('rect', {
-    x: b.x * U + 1, y: b.y * U + 1, width: b.w * U - 2, height: U - 2, rx: 2.5, fill, stroke: '#111', 'stroke-width': 2.4,
-  }));
-  return g;
-}
-
-function render(model) {
-  const rows = model.rows;
-  const w = rows[0].length * U;
-  const h = rows.length * U;
-  const root = svg('svg', { viewBox: `-4 -8 ${w + 8} ${h + 12}`, class: `build build-${model.name}` });
-  const bricks = toBricks(model);
-  // Each moving part gets its own group with the pivot as its origin, so CSS can turn it.
-  const layers = new Map();
-  const layerFor = (part) => {
-    if (!part) return root;
-    if (!layers.has(part)) {
-      const [px, py] = part.pivot.map((n) => n * U);
-      const outer = svg('g', { transform: `translate(${px} ${py})` });
-      const turning = svg('g', { class: `part part-${part.name}` });
-      const inner = svg('g', { transform: `translate(${-px} ${-py})` });
-      turning.append(inner);
-      outer.append(turning);
-      root.append(outer);
-      layers.set(part, inner);
-    }
-    return layers.get(part);
-  };
-  // Build from the bottom up.
-  bricks.sort((a, b) => b.y - a.y || a.x - b.x);
-  bricks.forEach((b) => {
-    b.el = drawBrick(b);
-    b.el.classList.add('ghost');
-    layerFor(b.part).append(b.el);
-  });
-  return { root, bricks };
-}
+import { Model, viewer, REDUCED_MOTION } from './bricks3d.js';
 
 function nextModel() {
   const i = Number(localStorage.getItem('alfabet-spel:bouw') || 0);
@@ -101,175 +10,375 @@ function nextModel() {
   return MODELS[i % MODELS.length];
 }
 
+const TAU = Math.PI * 2;
+const deg = (n) => (n * Math.PI) / 180;
+const between = (t, from, to) => Math.min(1, Math.max(0, (t - from) / (to - from)));
+const smooth = (u) => u * u * (3 - 2 * u);
+const speedUp = (u) => u ** 3;
+const slowDown = (u) => 1 - (1 - u) ** 3;
+// Swings from 0 to 1 and -1 and back to 0, `times` times between two moments.
+const swing = (t, from, to, times) => Math.sin(between(t, from, to) * TAU * times);
+// Jumps up `times` times between two moments.
+const hops = (t, from, to, times) => Math.abs(Math.sin(between(t, from, to) * Math.PI * times));
+
+const DROP = 0.5; // seconds a brick takes to fall into place
+
 // One build per round, shown in a corner panel during the questions.
 export class Build {
+  // Where 3D doesn't work there is no build: rounds then end with a plain star.
+  static start(steps) {
+    return viewer() ? new Build(steps) : null;
+  }
+
   constructor(steps) {
-    this.model = nextModel();
+    this.model = new Model(nextModel());
     this.steps = steps;
     this.done = 0;
-    const { root, bricks } = render(this.model);
-    this.bricks = bricks;
+    this.falling = [];
+    this.turned = 1; // 0 to 1: the turn the model makes after a correct answer
+    this.model.bricks.forEach((b) => this.model.setBrick(b, { ghost: true }));
     this.panel = document.createElement('div');
     this.panel.className = 'build-panel';
     this.panel.setAttribute('aria-hidden', 'true');
-    this.panel.append(root);
+    viewer().show(this.panel, this.model, { update: (dt) => this.update(dt) });
+  }
+
+  // The panel, for the next question's screen.
+  mount() {
+    this.panel.classList.remove('pop'); // or it would bounce again on the new screen
+    viewer().wake();
+    return this.panel;
   }
 
   // Snap on the next batch of bricks.
   step() {
     if (this.done >= this.steps) return;
-    const from = Math.round((this.done / this.steps) * this.bricks.length);
+    const { bricks } = this.model;
+    const from = Math.round((this.done / this.steps) * bricks.length);
     this.done++;
-    const to = Math.round((this.done / this.steps) * this.bricks.length);
-    const batch = this.bricks.slice(from, to);
+    const to = Math.round((this.done / this.steps) * bricks.length);
     this.panel.classList.remove('pop');
     void this.panel.offsetWidth;
     this.panel.classList.add('pop');
-    batch.forEach((b, i) => {
-      b.el.style.animationDelay = `${i * 0.07}s`;
-      b.el.classList.remove('ghost');
-      b.el.classList.add('placed');
-      snap(i * 0.07 + 0.28);
+    // However many bricks there are, the last one lands within a second.
+    const gap = Math.min(0.07, 0.5 / (to - from));
+    bricks.slice(from, to).forEach((brick, i) => {
+      if (REDUCED_MOTION.matches) this.model.setBrick(brick);
+      else this.falling.push({ brick, wait: i * gap });
     });
+    const clicks = Math.min(8, to - from);
+    for (let i = 0; i < clicks; i++) snap(0.28 + (i * (to - from) * gap) / clicks);
+    this.turned = REDUCED_MOTION.matches ? 1 : 0;
+    viewer().wake();
   }
 
-  // The finished model, big, doing its thing.
+  update(dt) {
+    this.falling = this.falling.filter((f) => {
+      f.wait -= dt;
+      if (f.wait > 0) return true;
+      const u = Math.min(1, -f.wait / DROP);
+      this.model.setBrick(f.brick, { drop: 9 * (1 - u) ** 2 * (1 - u * 1.6) });
+      return u < 1;
+    });
+    this.turned = Math.min(1, this.turned + dt / 1.6);
+    viewer().table.rotation.y = this.model.def.yaw + smooth(this.turned) * TAU;
+    return this.falling.length > 0 || this.turned < 1;
+  }
+
+  // The finished model, big, doing its thing. Afterwards it turns slowly, and a
+  // finger can turn it too.
   finale() {
-    const { root, bricks } = render(this.model);
-    bricks.forEach((b) => b.el.classList.remove('ghost'));
+    const { model } = this;
+    model.bricks.forEach((b) => model.setBrick(b));
     const stage = document.createElement('div');
-    stage.className = `finale finale-${this.model.finale}`;
+    stage.className = 'finale';
     stage.setAttribute('aria-hidden', 'true');
-    const mover = document.createElement('div');
-    mover.className = 'finale-mover';
-    mover.append(root);
-    stage.append(mover);
-    FINALES[this.model.finale]({ stage, mover, root });
+    const show = viewer();
+    const act = FINALES[model.def.finale];
+    const cues = act.cues.map(([at, run]) => ({ at, run }));
+    const streams = [];
+    const stream = (seconds, every, options) => streams.push({ left: seconds, every, wait: 0, options });
+    const hand = turnByHand(stage, show, () => t >= (act.away || 0));
+    let t = 0;
+    show.show(stage, model, {
+      full: true,
+      update(dt) {
+        t += dt;
+        while (cues.length && cues[0].at <= t) cues.shift().run({ show, model, stream });
+        if (!REDUCED_MOTION.matches) {
+          model.rest();
+          act.move(t, model, show);
+          for (const s of streams) {
+            s.left -= dt;
+            for (s.wait -= dt; s.left > 0 && s.wait <= 0; s.wait += s.every) show.spray(s.options);
+          }
+        }
+        hand(dt, t > act.length && !REDUCED_MOTION.matches);
+      },
+    });
     return stage;
   }
 }
 
-// Run something later, unless the reward screen has been left by then.
-function at(stage, ms, fn) {
-  setTimeout(() => { if (stage.isConnected) fn(); }, ms);
+// Turn the model by dragging. While it is `away` (driving off, say) it can't be
+// turned, or it would drive the wrong way.
+function turnByHand(stage, show, ready) {
+  let speed = 0;
+  let held = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (held || !ready()) return;
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+    speed = 0;
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (held?.id !== e.pointerId) return;
+    const dx = (e.clientX - held.x) * 0.011;
+    show.table.rotation.y += dx;
+    show.pitch = Math.min(1.2, Math.max(0.02, show.pitch + (e.clientY - held.y) * 0.006));
+    held.x = e.clientX;
+    held.y = e.clientY;
+    held.moved += dx;
+  });
+  const letGo = (e) => { if (held?.id === e.pointerId) held = null; };
+  stage.addEventListener('pointerup', letGo);
+  stage.addEventListener('pointercancel', letGo);
+
+  return (dt, idle) => {
+    if (held) {
+      if (dt) speed = speed * 0.7 + (held.moved / dt) * 0.3;
+      held.moved = 0;
+      return;
+    }
+    // Spin on after a flick, then settle into the slow turn.
+    speed += ((idle ? 0.45 : 0) - speed) * Math.min(1, dt * 1.8);
+    show.table.rotation.y += speed * dt;
+  };
 }
 
-// What each finished model does, next to its .finale-* animation in style.css.
+// Off the screen on one side and back in from the other. Coming in it is further
+// from the camera, so it has to start further away.
+function driveRound(t, model, show, off, back) {
+  const far = show.away('side') * 1.2;
+  if (t < off[1]) model.group.position.x = speedUp(between(t, ...off)) * far;
+  else model.group.position.x = -(1 - slowDown(between(t, ...back))) * far * 1.6;
+  // Down off the scene and back up onto it.
+  const x = Math.abs(model.group.position.x);
+  model.group.position.y = -smooth(between(x, model.edge, model.edge + 5)) * model.def.step;
+  for (const p of model.parts) if (p.name === 'wheel') p.group.rotation.z = -model.group.position.x / 1.4;
+}
+
+// What each finished model does. `move` poses the model for a moment in time (in
+// seconds), `cues` start sounds and streams of bricks, in order of time. `away`:
+// until then the model may be off the screen. After `length` it turns slowly.
+// Points are [x, y, z] in the drawing in models.js; an angle of 0 is forwards.
 const FINALES = {
-  launch({ stage, mover }) {
-    const flame = document.createElement('div');
-    flame.className = 'flame';
-    mover.append(flame);
-    at(stage, 700, () => { whoosh(2); smoke(stage); });
+  launch: {
+    length: 5,
+    away: 4.8,
+    move(t, model, show) {
+      const { position, rotation } = model.group;
+      const shake = t > 0.7 && t < 1.8 ? 0.12 : 0;
+      position.x = Math.sin(t * 90) * shake;
+      if (t < 3.6) {
+        position.y = speedUp(between(t, 1.7, 3.2)) * show.away('up');
+        rotation.y = speedUp(between(t, 1.7, 3.2)) * 4;
+      } else {
+        position.y = (1 - slowDown(between(t, 3.6, 4.8))) * show.away('up');
+      }
+    },
+    cues: [
+      [0.7, ({ stream }) => {
+        whoosh(2);
+        stream(2.4, 0.014, { from: [0.5, 14, 0], angle: -90, spread: 36, reach: 6, life: 0.5, size: 1.5, colors: 'YYOOR' });
+        stream(1.3, 0.03, { from: [0.5, 15, 0], angle: 0, spread: 360, reach: 9, size: 2.2, life: 1.3, colors: 'WWS' });
+      }],
+      [3.6, ({ stream }) => {
+        whoosh(1.1);
+        stream(1.1, 0.02, { from: [0.5, 14, 0], angle: -90, spread: 36, reach: 5, life: 0.4, size: 1.3, colors: 'YYOOR' });
+      }],
+      [4.7, () => fanfare()],
+    ],
   },
-  drive({ stage }) {
-    at(stage, 500, () => whoosh(1.2));
-    fanfare(2.6);
+  drive: {
+    length: 3.4,
+    away: 3.2,
+    move(t, model, show) {
+      driveRound(t, model, show, [0.8, 1.8], [2, 3.2]);
+      if (t > 0.3 && t < 0.8) model.group.position.y = hops(t, 0.3, 0.8, 6) * 0.15;
+    },
+    cues: [
+      [0.3, ({ stream }) => stream(1.2, 0.04, { from: [-1, 4.5, 0], angle: 180, spread: 40, reach: 4, colors: 'WS' })],
+      [0.5, () => whoosh(1.2)],
+      [2.6, () => fanfare()],
+    ],
   },
-  dance() {
-    fanfare(0.2);
+  dance: {
+    length: 3.6,
+    move(t, model) {
+      const { position, rotation } = model.group;
+      position.y = hops(t, 0.3, 3.3, 12) * 1.6;
+      rotation.z = swing(t, 0.3, 3.3, 6) * 0.14;
+      rotation.y = smooth(between(t, 1.8, 3.3)) * TAU;
+      const wave = between(t, 0.3, 0.6) * (1 - between(t, 3.1, 3.4));
+      model.turn('armleft', 'z', -(1.6 + Math.sin(t * 12) * 0.7) * wave);
+      model.turn('armright', 'z', (1.6 + Math.sin(t * 12) * 0.7) * wave);
+      model.light('LY', t > 0.3 && t < 3.3 && t % 0.5 > 0.25);
+    },
+    cues: [[0.2, () => fanfare()]],
   },
-  fireworks({ stage }) {
-    [600, 1140, 1680, 2220].forEach((t) => at(stage, t, () => {
-      burst(stage, 15 + Math.random() * 70, 5 + Math.random() * 25, 22);
-      pop();
-    }));
-    fanfare(0.2);
+  fireworks: {
+    length: 3.2,
+    move(t, model) {
+      const s = 0.8 + 0.2 * slowDown(between(t, 0, 0.4)) + hops(t, 0, 0.5, 1) * 0.08;
+      model.group.scale.set(s, s, s);
+      model.turn('flag', 'y', Math.sin(t * 7) * 0.4);
+    },
+    cues: [
+      [0.2, () => fanfare()],
+      ...[0.6, 1.15, 1.7, 2.25, 2.8].map((at, i) => [at, ({ show, model }) => {
+        pop();
+        const side = i % 2 ? 1 : -1;
+        show.firework(model.point([model.center + side * (3 + Math.random() * 6), -1 - Math.random() * 3, 3]));
+      }]),
+    ],
   },
   // The dragon breathes fire, twice.
-  fire({ stage, root }) {
-    fanfare(0.1);
-    [900, 2500].forEach((t) => at(stage, t, () => {
-      roar(1);
-      stream(stage, root, { from: [16, 4.5], angle: 8, spread: 26, reach: 7, ms: 1000, colors: 'RROOY' });
-    }));
+  fire: {
+    length: 4.2,
+    move(t, model) {
+      model.group.position.y = hops(t, 0.2, 1.1, 2) * 1.6;
+      model.turn('wing', 'x', -(swing(t, 0.2, 3.8, 6) * 0.45));
+      model.turn('tail', 'y', swing(t, 0.2, 3.8, 5) * 0.4);
+      // Leaning into it.
+      model.group.rotation.z = -0.1 * (hops(t, 0.9, 1.9, 1) + hops(t, 2.5, 3.5, 1));
+    },
+    cues: [
+      [0.1, () => fanfare()],
+      ...[0.9, 2.5].map((at) => [at, ({ stream }) => {
+        roar(1);
+        stream(1, 0.016, { from: [15.5, 4.5, 0], angle: -8, spread: 28, reach: 8, size: 1.3, colors: 'RROOY' });
+      }]),
+    ],
   },
-  // The ladder goes up and the fire engine sprays water.
-  spray({ stage, root }) {
-    siren(0.2);
-    at(stage, 1500, () => {
-      whoosh(1.8);
-      stream(stage, root, { from: [9.8, -2.7], angle: -28, spread: 14, reach: 9, fall: 8, ms: 2000, colors: 'BBLL' });
-    });
-    fanfare(3.6);
+  // The ladder goes up and turns, and the fire engine sprays water.
+  spray: {
+    length: 4.4,
+    move(t, model) {
+      const up = smooth(between(t, 0.3, 1.4)) * (1 - smooth(between(t, 3.6, 4.3)));
+      model.turn('ladder', 'z', deg(28) * up);
+      model.turn('ladder', 'y', swing(t, 1.5, 3.5, 1) * 0.35);
+      model.light('B', t < 3.8 && t % 0.3 > 0.15);
+    },
+    cues: [
+      [0.2, () => siren()],
+      [1.5, ({ stream }) => {
+        whoosh(1.8);
+        stream(2, 0.016, { part: 'ladder', from: [11, 1.5, 0], angle: 12, spread: 14, reach: 9, fall: 9, colors: 'BBLL' });
+      }],
+      [3.6, () => fanfare()],
+    ],
   },
-  // Snap, snap, snap: the times match the jaw animation.
-  snap({ stage }) {
-    [800, 1500, 2200, 2900].forEach((t) => at(stage, t, () => chop()));
-    fanfare(3.2);
+  snap: {
+    length: 3.8,
+    move(t, model) {
+      const { position, rotation } = model.group;
+      position.x = swing(t, 0.3, 3.1, 4) * 0.6;
+      rotation.y = swing(t, 0.3, 3.1, 4) * 0.12;
+      model.turn('tail', 'y', swing(t, 0.2, 3.3, 5) * 0.4);
+      // Slowly open, and shut at once.
+      const u = between(t, 0.1, 2.9) * 4;
+      const bite = u % 1;
+      model.turn('jaw', 'z', u < 4 ? deg(38) * (bite < 0.75 ? smooth(bite / 0.75) : 1 - (bite - 0.75) / 0.25) : 0);
+    },
+    // Snap, snap, snap: when the jaw shuts.
+    cues: [...[0.8, 1.5, 2.2, 2.9].map((at) => [at, () => chop()]), [3.2, () => fanfare()]],
   },
-  steam({ stage, root }) {
-    toot(0.2);
-    stream(stage, root, { from: [13.5, -0.5], angle: -100, spread: 30, reach: 6, ms: 3400, every: 110, colors: 'WWS' });
-    at(stage, 900, () => whoosh(1.4));
-    at(stage, 3400, () => toot());
+  steam: {
+    length: 3.8,
+    away: 3.5,
+    move(t, model, show) {
+      driveRound(t, model, show, [1, 2.1], [2.2, 3.5]);
+      if (t < 1) model.group.position.y = hops(t, 0.2, 1, 5) * 0.15;
+    },
+    cues: [
+      [0.2, ({ stream }) => {
+        toot();
+        stream(3.4, 0.05, { from: [13.5, 1, 0], angle: 100, spread: 30, reach: 6, size: 1.7, life: 1.2, colors: 'WWS' });
+      }],
+      [0.9, () => whoosh(1.4)],
+      [3.4, () => toot()],
+    ],
   },
-  fly({ stage }) {
-    at(stage, 200, () => whoosh(3.4));
-    fanfare(3.9);
+  fly: {
+    length: 4.6,
+    move(t, model) {
+      const { position, rotation } = model.group;
+      const u = smooth(between(t, 0.6, 4.1));
+      const up = Math.sin(u * Math.PI);
+      // One round through the air, nose first.
+      position.set(Math.sin(u * TAU) * 4, up * 7, (Math.cos(u * TAU) - 1) * 3);
+      rotation.y = u * TAU;
+      rotation.z = -0.18 * Math.sin(u * TAU);
+      const spin = 26 * (between(t, 0.1, 0.8) * t - smooth(between(t, 4.1, 4.6)) * (t - 4.1));
+      model.turn('rotor', 'y', spin);
+      model.turn('tailrotor', 'z', spin);
+    },
+    cues: [[0.2, () => whoosh(3.4)], [3.9, () => fanfare()]],
   },
-  bark({ stage, root }) {
-    [400, 750, 1700, 2050].forEach((t) => at(stage, t, () => bark()));
-    at(stage, 400, () => stream(stage, root, { from: [10.5, -0.5], angle: -90, spread: 70, reach: 5, ms: 1900, every: 130, colors: 'MMR' }));
-    fanfare(2.7);
+  bark: {
+    length: 3.2,
+    move(t, model) {
+      model.group.position.y = (hops(t, 0.35, 1.05, 2) + hops(t, 1.65, 2.35, 2)) * 1.6;
+      model.group.rotation.z = (hops(t, 0.35, 1.05, 2) + hops(t, 1.65, 2.35, 2)) * 0.1;
+      model.turn('tail', 'x', Math.sin(t * 20) * 0.5 * (1 - between(t, 2.8, 3.2)));
+    },
+    cues: [
+      [0.4, ({ stream }) => {
+        bark();
+        stream(1.9, 0.09, { from: [11, 1, 0], angle: 90, spread: 80, reach: 5, colors: 'MMR' });
+      }],
+      ...[0.75, 1.7, 2.05].map((at) => [at, () => bark()]),
+      [2.7, () => fanfare()],
+    ],
   },
   // Rolling on the waves, with confetti from the cannons.
-  sail({ stage, root }) {
-    [700, 1500, 2300].forEach((t) => at(stage, t, () => {
-      pop();
-      stream(stage, root, { from: [15, 10], angle: -30, spread: 40, reach: 8, fall: 5, ms: 160, every: 12, colors: 'RYBGMO' });
-    }));
-    fanfare(2.9);
+  sail: {
+    length: 3.8,
+    move(t, model) {
+      const calm = 1 - between(t, 3, 3.8);
+      model.turn('ship', 'z', Math.sin(t * 4) * 0.08 * calm);
+      model.turn('ship', 'x', Math.sin(t * 2.6) * 0.09 * calm);
+      model.turn('flag', 'y', Math.sin(t * 7) * 0.4);
+      for (const p of model.parts) if (p.name === 'ship') p.group.position.y += (0.3 + Math.sin(t * 4 + 1) * 0.3) * calm;
+      for (const p of model.parts) if (p.name === 'sea') p.group.position.x += Math.sin(t * 4) * 0.3 * calm;
+    },
+    cues: [
+      ...[[0.7, 10], [1.5, 7], [2.3, 4]].map(([at, x]) => [at, ({ show, model }) => {
+        pop();
+        show.firework(model.point([x + 0.5, 9, 5]), { reach: 7, count: 24 });
+      }]),
+      [2.9, () => fanfare()],
+    ],
   },
-  spin({ stage, root }) {
-    at(stage, 200, () => whoosh(1.8));
-    at(stage, 2300, () => {
-      chop();
-      stream(stage, root, { from: [13, 5], angle: 0, spread: 120, reach: 6, ms: 160, every: 12, colors: 'YYWS' });
-    });
-    fanfare(2.5);
+  spin: {
+    length: 3.2,
+    move(t, model) {
+      model.group.rotation.y = -smooth(between(t, 0.3, 2.1)) * TAU * 4;
+      model.group.position.y = hops(t, 0.3, 2.1, 1) * 2.5;
+      const cut = smooth(between(t, 2.15, 2.3)) * 35 - smooth(between(t, 2.3, 2.45)) * 130 + smooth(between(t, 2.6, 2.9)) * 95;
+      model.turn('sword', 'z', deg(cut));
+    },
+    cues: [
+      [0.2, () => whoosh(1.8)],
+      [2.4, ({ show }) => {
+        chop();
+        show.spray({ from: [15, 8, 0], angle: 0, spread: 140, reach: 6, count: 24, size: 1.2, colors: 'YYWS' });
+      }],
+      [2.6, () => fanfare()],
+    ],
   },
 };
-
-const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-// A stream of little bricks out of the model: fire, water, steam. Distances are
-// in brick units and angles in degrees (0 is to the right, -90 straight up).
-function stream(stage, root, { from, angle, spread, reach, fall = 0, ms, every = 35, colors }) {
-  if (REDUCED_MOTION.matches) return;
-  const layer = svg('g', { transform: `translate(${from[0] * U} ${from[1] * U})` });
-  root.append(layer);
-  const shoot = () => {
-    const b = svg('rect', {
-      x: -8, y: -5, width: 16, height: 10, rx: 2, fill: COLORS[colors[Math.floor(Math.random() * colors.length)]], stroke: '#111', 'stroke-width': 2,
-    });
-    layer.append(b);
-    const a = ((angle + (Math.random() - 0.5) * spread) * Math.PI) / 180;
-    const dist = reach * U * (0.7 + Math.random() * 0.5);
-    const dx = Math.cos(a) * dist;
-    const dy = Math.sin(a) * dist;
-    const rot = (Math.random() - 0.5) * 360;
-    const drop = fall * U;
-    b.animate([
-      { transform: 'translate(0px, 0px) rotate(0deg) scale(.6)', opacity: 1 },
-      { transform: `translate(${dx * 0.6}px, ${dy * 0.6 + drop * 0.25}px) rotate(${rot * 0.6}deg) scale(1.1)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${dx}px, ${dy + drop}px) rotate(${rot}deg) scale(1.3)`, opacity: 0 },
-    ], { duration: 900, easing: 'ease-out', fill: 'forwards' }).onfinish = () => b.remove();
-  };
-  const timer = setInterval(shoot, every);
-  setTimeout(() => clearInterval(timer), ms);
-}
-
-function smoke(stage) {
-  for (let i = 0; i < 14; i++) {
-    const s = document.createElement('span');
-    s.className = 'smoke';
-    s.style.left = `${40 + Math.random() * 20}%`;
-    s.style.setProperty('--dx', `${(Math.random() - 0.5) * 220}px`);
-    s.style.animationDelay = `${Math.random() * 0.8}s`;
-    stage.append(s);
-  }
-}
 
 // Little bricks flying out from a point (percent of the container).
 export function burst(container, xPct, yPct, count = 18) {

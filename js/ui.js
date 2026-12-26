@@ -97,11 +97,11 @@ export function celebrate(count = 14) {
 let activeBuild = null;
 
 export function startBuild(steps) {
-  activeBuild = new Build(steps);
+  activeBuild = Build.start(steps);
 }
 
 export function buildPanel() {
-  return activeBuild?.panel ?? null;
+  return activeBuild?.mount() ?? null;
 }
 
 // A correct answer: bricks in a round, a brick burst otherwise.
