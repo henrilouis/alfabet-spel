@@ -1,6 +1,8 @@
 // Speech: plays pre-made recordings (audio/index.json) where they exist,
 // recordings parents made for favourites, and falls back to the device's
 // Dutch voice for anything else.
+/** @type {typeof AudioContext | undefined} */
+// @ts-expect-error: the name in older Safari versions
 const Ctx = window.AudioContext || window.webkitAudioContext;
 const ctx = Ctx ? new Ctx() : null;
 const buffers = new Map();
@@ -14,7 +16,10 @@ let token = 0; // bumps on every new speak() so older sequences stop
 
 // Ignore the silent switch, like a game should (Safari 16.4+).
 function setSession(type) {
-  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* not supported */ }
+  try {
+    // @ts-expect-error: only Safari has this
+    if (navigator.audioSession) navigator.audioSession.type = type;
+  } catch { /* not supported */ }
 }
 setSession('playback');
 
@@ -98,6 +103,7 @@ function stop() {
 }
 
 // parts: strings, or { name: item } for an item's name.
+// Resolves to false if other speech cut it off.
 export async function speak(parts) {
   stop();
   const my = token;
@@ -110,11 +116,12 @@ export async function speak(parts) {
   ]);
   const engineOk = ctx?.state === 'running';
   for (let i = 0; i < parts.length; i++) {
-    if (my !== token) return;
+    if (my !== token) return false;
     if (bufs[i] && engineOk) await playBuffer(bufs[i]);
     else if (urls[i]) await playElement(urls[i]);
     else await tts(typeof parts[i] === 'string' ? parts[i] : parts[i].name.name);
   }
+  return my === token;
 }
 
 const COUNT_BEAT = 0.8; // seconds from one number to the next
@@ -151,10 +158,7 @@ export async function countTo(words, onWord) {
     // No recordings or no audio engine: just say them one after the other.
     for (let i = 0; i < words.length; i++) {
       onWord(i);
-      const said = speak([words[i]]);
-      const mine = token;
-      await said;
-      if (mine !== token) return false;
+      if (!await speak([words[i]])) return false;
     }
     return true;
   }

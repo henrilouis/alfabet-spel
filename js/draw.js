@@ -5,8 +5,9 @@ import { phrases } from './phrases.js';
 import { speak } from './speech.js';
 import { progress } from './store.js';
 import {
-  el, screen, backButton, celebrate, pick, icon, shuffle, roundDots, rewardScreen, startBuild, buildPanel, correct,
+  el, screen, backButton, celebrate, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
 } from './ui.js';
+import { pick, shuffle } from './random.js';
 import { inkLine, startDot, demoLine, sizeCanvas, followPen } from './ink.js';
 import { DRAWINGS, StepCheck } from './drawings.js';
 

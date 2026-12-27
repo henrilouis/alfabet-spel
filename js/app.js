@@ -4,17 +4,23 @@ import {
 import { speak, preload, canRecord, startRecording } from './speech.js';
 import { phrases } from './phrases.js';
 import {
-  pick, shuffle, weightedPick, el, showLetter, picture, screen,
+  el, showLetter, picture, screen,
   backButton as back, icon, roundDots, rewardScreen, startBuild, buildPanel, correct,
   countAlong, preloadCount,
 } from './ui.js';
+import { pick, shuffle, weightedPick } from './random.js';
+import { MIX, MIX_NO_NUMBERS, planRound } from './plan.js';
+import { difficulty, drawLetter, takeLetter, letterAgainSoon } from './letters.js';
 import { writeScreen, traceLetter, pickChars } from './write.js';
 import { drawScreen, traceDrawing, pickDrawings } from './draw.js';
-import { startSpellRound, spellWord, pickWords, openKeyboard, stopTyping } from './spell.js';
-import { startMathRound, sumQuestion, drawSums } from './math.js';
-
-const backButton = (to = home) => back(to);
+import { startSpellRound, spellWord, openKeyboard, stopTyping } from './spell.js';
+import { pickWords } from './words.js';
+import { startMathRound, sumQuestion } from './math.js';
+import { drawSums } from './sums.js';
 import { favourites, settings, progress, resizeImage } from './store.js';
+
+/** @param {() => unknown} [to] */
+const backButton = (to = home) => back(to);
 
 async function allItems() {
   const favs = (await favourites.all()).map((f) => ({ ...f, fav: true }));
@@ -115,24 +121,6 @@ function highlightFirst(name) {
 
 let round = null;
 
-// What a round is made of. Without numbers (a parent setting) there are more
-// letters and words instead.
-const MIX = { letter: 3, count: 1, sum: 2, word: 2, write: 2, draw: 1 };
-const MIX_NO_NUMBERS = { letter: 5, word: 3, write: 2, draw: 1 };
-
-// Starts with a letter as a warm-up, and never the same kind twice in a row.
-// A word only comes after a letter or a sum: the tap on the right answer there
-// opens the keyboard (see openKeyboard). Writing and drawing have no tap, and after counting
-// the keyboard would cover the things being counted aloud.
-function planRound(mix) {
-  const kinds = Object.entries(mix).flatMap(([kind, n]) => Array(n).fill(kind));
-  let plan;
-  do plan = shuffle(kinds);
-  while (plan[0] !== 'letter' || plan.some((k, i) => k === plan[i - 1]
-    || (k === 'word' && !['letter', 'sum'].includes(plan[i - 1]))));
-  return plan;
-}
-
 async function startRound() {
   const s = settings.get();
   const mix = s.numberRounds ? MIX : MIX_NO_NUMBERS;
@@ -183,46 +171,6 @@ function nextQuestion() {
   else if (kind === 'word') spellWord(round.words.pop(), n, total, nextQuestion, leaveRound, { single: true });
   else if (kind === 'draw') traceDrawing(round.drawings.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
   else traceLetter(round.chars.pop(), leaveRound, { n, total, next: nextQuestion, back: leaveRound });
-}
-
-function difficulty(key) {
-  const e = progress.get()[key];
-  if (!e) return 1.5; // new things come up fairly often
-  return Math.max(0.4, 1 + e.fout * 1.5 - e.goed * 0.25);
-}
-
-// A deck of letters, kept between rounds, so every letter comes up before
-// any letter repeats. Letters he gets wrong go back near the front.
-const DECK_KEY = 'alfabet-spel:stapel';
-
-function readDeck() {
-  try { return JSON.parse(localStorage.getItem(DECK_KEY) || '[]'); } catch { return []; }
-}
-
-function saveDeck(deck) {
-  localStorage.setItem(DECK_KEY, JSON.stringify(deck));
-}
-
-function drawLetter(available) {
-  let deck = readDeck().filter((l) => available.includes(l));
-  if (!deck.length) deck = shuffle(available);
-  const nameLetters = settings.get().childName.toLowerCase();
-  // Choose among the first few so hard letters and his name's letters come sooner.
-  const front = deck.slice(0, 4);
-  const letter = weightedPick(front, (l) => difficulty(`letter:${l}`) * (nameLetters.includes(l) ? 1.5 : 1));
-  deck.splice(deck.indexOf(letter), 1);
-  saveDeck(deck);
-  return letter;
-}
-
-function takeLetter(letter) {
-  saveDeck(readDeck().filter((l) => l !== letter));
-}
-
-function letterAgainSoon(letter) {
-  const deck = readDeck().filter((l) => l !== letter);
-  deck.splice(Math.min(3, deck.length), 0, letter);
-  saveDeck(deck);
 }
 
 function letterQuestion() {
@@ -463,6 +411,7 @@ async function parentScreen() {
 
 // Record a favourite's name in a parent's own voice, so the game can say it.
 function recordButton(fav) {
+  /** @type {(() => Promise<string>) | null} */
   let stopRec = null;
   let autoStop = 0;
   const btn = el('button', { class: 'record' }, icon('mic'), fav.audio ? 'Opnieuw' : 'Inspreken');

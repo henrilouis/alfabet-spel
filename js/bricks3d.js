@@ -283,7 +283,9 @@ const MAX_LOOSE = 260;
 
 class LooseBricks {
   constructor(parent) {
-    [this.solid, this.outline] = instances(geometry('box', 0.8, 0.5, 0.5), MAX_LOOSE);
+    const [solid, outline] = instances(geometry('box', 0.8, 0.5, 0.5), MAX_LOOSE);
+    this.solid = solid;
+    this.outline = outline;
     this.solid.receiveShadow = false;
     this.solid.setColorAt(0, new Color());
     parent.add(this.solid, this.outline);
@@ -449,7 +451,7 @@ class Viewer {
   }
 
   // Loose bricks out of a point of the model (or of one of its parts).
-  spray({ from, angle = 0, spread, part, colors, count = 1, ...rest }) {
+  spray({ from, angle = 0, spread, reach, part, colors, count = 1, ...rest }) {
     if (REDUCED_MOTION.matches) return;
     const { model, table } = this;
     const p = part && model.parts.find((q) => q.name === part);
@@ -464,7 +466,7 @@ class Viewer {
       const sideways = ((Math.random() - 0.5) * spread * Math.PI) / 180;
       const direction = new Vector3(Math.cos(a) * Math.cos(sideways), Math.sin(a), Math.sin(sideways))
         .transformDirection(toTable);
-      this.loose.add(start.clone(), direction, { ...rest, color: colors[Math.floor(Math.random() * colors.length)] });
+      this.loose.add(start.clone(), direction, { ...rest, reach, color: colors[Math.floor(Math.random() * colors.length)] });
     }
   }
 

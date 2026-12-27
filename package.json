@@ -1,0 +1,13 @@
+{
+  "name": "alfabet-spel",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "http-server": "14.1.1"
+  },
+  "scripts": {
+    "test": "node --test 'tests/unit/*.test.js'",
+    "test:e2e": "playwright test"
+  }
+}
