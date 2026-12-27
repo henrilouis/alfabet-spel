@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, serve from cache, update in the background.
-const CACHE = 'alfabet-v31';
+const CACHE = 'alfabet-v32';
 const PICTURES = [
   'aap', 'aardbei', 'ananas', 'anker', 'appel', 'auto', 'avocado', 'bal', 'ballon', 'banaan',
   'beer', 'bij', 'bloem', 'blok', 'boek', 'boom', 'boot', 'broccoli', 'brood', 'bus',

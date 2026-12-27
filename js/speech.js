@@ -9,6 +9,7 @@ export const audioContext = () => ctx;
 let index = null;
 let indexLoad = null;
 let current = null; // currently playing source
+let counting = []; // number words scheduled ahead by countTo()
 let token = 0; // bumps on every new speak() so older sequences stop
 
 // Ignore the silent switch, like a game should (Safari 16.4+).
@@ -90,6 +91,8 @@ function stop() {
   token++;
   try { current?.stop(); } catch { /* already stopped */ }
   current = null;
+  counting.forEach((src) => { try { src.stop(); } catch { /* already stopped */ } });
+  counting = [];
   element?.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
@@ -112,6 +115,69 @@ export async function speak(parts) {
     else if (urls[i]) await playElement(urls[i]);
     else await tts(typeof parts[i] === 'string' ? parts[i] : parts[i].name.name);
   }
+}
+
+const COUNT_BEAT = 0.8; // seconds from one number to the next
+
+// Where a word really sounds: its first loud moment. A clip can open with a
+// soft consonant (the z of "zes" takes half a second), so lining up the starts
+// of the clips would still sound uneven.
+function wordOnset(buf) {
+  const data = buf.getChannelData(0);
+  const step = Math.round(buf.sampleRate / 100);
+  const levels = [];
+  for (let i = 0; i < data.length; i += step) {
+    let sum = 0;
+    for (let j = i; j < Math.min(i + step, data.length); j++) sum += data[j] ** 2;
+    levels.push(sum);
+  }
+  const loud = Math.max(...levels) / 4; // half the peak volume
+  return Math.max(0, levels.findIndex((l) => l >= loud)) / 100;
+}
+
+// Say the words one by one on a steady beat, calling onWord(i) as each sounds.
+// Resolves to false if other speech cut it off.
+export async function countTo(words, onWord) {
+  stop();
+  const my = token;
+  await loadIndex();
+  const urls = words.map(urlFor);
+  const [bufs] = await Promise.all([
+    Promise.all(urls.map((u) => (u && ctx ? buffer(u) : null))),
+    ensureRunning(),
+  ]);
+  if (my !== token) return false;
+  if (ctx?.state !== 'running' || bufs.some((b) => !b)) {
+    // No recordings or no audio engine: just say them one after the other.
+    for (let i = 0; i < words.length; i++) {
+      onWord(i);
+      const said = speak([words[i]]);
+      const mine = token;
+      await said;
+      if (mine !== token) return false;
+    }
+    return true;
+  }
+  const onsets = bufs.map(wordOnset);
+  const first = ctx.currentTime + 0.05 + Math.max(0, ...onsets.map((o, i) => o - i * COUNT_BEAT));
+  const ended = bufs.map((buf, i) => new Promise((resolve) => {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.onended = resolve;
+    src.start(first + i * COUNT_BEAT - onsets[i]);
+    counting.push(src);
+  }));
+  for (let i = 0; i < words.length; i++) {
+    const at = first + i * COUNT_BEAT;
+    while (my === token && ctx.currentTime < at) {
+      await new Promise((r) => setTimeout(r, Math.max(10, (at - ctx.currentTime) * 1000)));
+    }
+    if (my !== token) return false;
+    onWord(i);
+  }
+  await ended.at(-1);
+  return my === token;
 }
 
 function urlFor(part) {
