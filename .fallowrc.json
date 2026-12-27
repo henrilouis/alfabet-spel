@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "supportEntry": ["tools/*.ts"],
+  "rules": {
+    "unused-deps": "error",
+    "misplaced-deps": "error",
+    "cycles": "error",
+    "boundaries": "error",
+    "complexity": "error",
+    "suppressions": "error",
+    "code-duplication": "error",
+    "unresolved-import": "error",
+    "unlisted-binary": "error",
+    "duplicate-export": "error",
+    "duplicate-export-alias": "error",
+    "unused-enum-member": "error",
+    "unused-component-prop": "error",
+    "unrendered-component": "error",
+    // Doesn't see methods called through a parameter, such as model.turn() in a finale.
+    "unused-class-member": "off"
+  },
+  "duplication": { "tests": { "ignore": false } },
+  // The end-to-end tests cover the screens, which fallow can't measure: so no CRAP scores.
+  "health": { "maxCyclomatic": 15, "maxCognitive": 15, "maxCrap": 0 },
+  "boundaries": {
+    "coverage": { "requireAllFiles": true, "allowUnmatched": ["index.html", "*.config.ts", "tools/*.ts"] },
+    "zones": [
+      { "name": "rules", "patterns": ["src/rules/**"] },
+      { "name": "media", "patterns": ["src/media/**"] },
+      { "name": "bricks", "patterns": ["src/bricks/**"] },
+      { "name": "ui", "patterns": ["src/ui/**"] },
+      { "name": "questions", "patterns": ["src/questions/**"] },
+      { "name": "screens", "patterns": ["src/screens/**"] },
+      { "name": "app", "patterns": ["src/*"] },
+      { "name": "offline", "patterns": ["src/offline/**"] },
+      { "name": "tests", "patterns": ["tests/**"] }
+    ],
+    "rules": [
+      { "from": "rules", "allow": [] },
+      { "from": "media", "allow": ["rules"] },
+      { "from": "bricks", "allow": ["media", "rules"] },
+      { "from": "ui", "allow": ["media", "rules"] },
+      { "from": "questions", "allow": ["ui", "media", "rules"] },
+      { "from": "screens", "allow": ["questions", "bricks", "ui", "media", "rules"] },
+      { "from": "app", "allow": ["screens", "ui", "media", "rules"] },
+      { "from": "offline", "allow": [] },
+      { "from": "tests", "allow": ["rules"] }
+    ]
+  }
+}

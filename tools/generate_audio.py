@@ -20,7 +20,7 @@ from piper import PiperVoice, SynthesisConfig
 
 phrases_file, model = sys.argv[1], sys.argv[2]
 speaker = int(sys.argv[3]) if len(sys.argv) > 3 else None
-out_dir = os.path.join(os.path.dirname(__file__), '..', 'audio')
+out_dir = os.path.join(os.path.dirname(__file__), '..', 'public', 'audio')
 os.makedirs(out_dir, exist_ok=True)
 
 voice = PiperVoice.load(model)

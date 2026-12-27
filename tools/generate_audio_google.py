@@ -23,7 +23,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 API = 'https://texttospeech.googleapis.com/v1/'
-AUDIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'audio')
+AUDIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'audio')
 RATE = 0.9  # a bit slower than normal speech, for young listeners
 
 # Dutch letter names. Without these the voice often says them in English ("double you").

@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error", "pedantic": "error" },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["dist", "public"],
+  "rules": {
+    "eslint/complexity": ["error", { "max": 15 }],
+    "eslint/eqeqeq": "error",
+    "typescript/no-confusing-void-expression": ["error", { "ignoreArrowShorthand": true }],
+    "eslint/no-alert": "off",
+    "eslint/no-console": "off",
+    "eslint/no-param-reassign": "error",
+    "eslint/no-var": "error",
+    "import/no-cycle": "error",
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
+    "typescript/no-explicit-any": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "./storage.ts"] }],
+
+    // Matters of taste, or a rule that doesn't fit this app.
+    "eslint/max-classes-per-file": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "eslint/no-await-in-loop": "off", // things are said one after the other
+    "eslint/no-inline-comments": "off",
+    "eslint/require-unicode-regexp": "off",
+    "import/max-dependencies": "off",
+    "oxc/no-map-spread": "off",
+    "typescript/no-misused-spread": "off", // [...'abc'] is fine for plain letters
+    "typescript/no-unsafe-type-assertion": "off", // saved data has no type of its own
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/strict-boolean-expressions": "off",
+    "eslint/no-unmodified-loop-condition": "off", // doesn't see changes made by other functions
+    "unicorn/explicit-length-check": "off",
+    "unicorn/no-array-callback-reference": "off",
+    "unicorn/no-array-sort": "off", // toSorted() needs a newer iPad
+    "unicorn/no-useless-undefined": "off", // clashes with TypeScript's noImplicitReturns
+    "unicorn/prefer-add-event-listener": "off", // onended and friends have one listener
+    "unicorn/prefer-top-level-await": "off"
+  },
+  "overrides": [
+    { "files": ["src/**"], "env": { "browser": true, "es2024": true } },
+    {
+      "files": ["src/**"],
+      "excludeFiles": ["src/main.ts"],
+      "rules": { "eslint/no-console": ["error", { "allow": ["warn", "error"] }] }
+    },
+    // Oxlint can't read the type of a .svelte file; svelte-check does check this one.
+    { "files": ["src/main.ts"], "rules": { "typescript/no-unsafe-argument": "off" } },
+    // This one runs a function inside the browser, so everything has to be in it.
+    { "files": ["tests/e2e/app.ts"], "rules": { "unicorn/consistent-function-scoping": "off" } },
+    { "files": ["tests/unit/**"], "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"] }
+  ]
+}

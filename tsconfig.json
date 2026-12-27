@@ -1,0 +1,6 @@
+{
+  // Settings and tools. The app, the service worker and the tests have their own.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.config.ts", "tools"]
+}
