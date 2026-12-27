@@ -720,7 +720,8 @@ h2 {
 .write-stars span {
   filter: grayscale(1);
   opacity: 0.3;
-  transition: all 0.3s;
+  /* Not the filter: WebKit hangs when it fades while the star pops. */
+  transition: opacity 0.3s;
 }
 .write-stars span.on {
   filter: none;
