@@ -134,6 +134,7 @@ export async function traceDrawing(page: Page, name: string) {
 
 // The sum on the screen and its answer.
 export async function readSum(page: Page) {
+  await expect(page.locator('.sum-line')).toBeVisible();
   const [a = 0, b = 0] = (await page.locator('.sum-num').allTextContents()).map(Number);
   const plus = (await page.locator('.sum-op').first().textContent()) === '+';
   return { a, b, answer: plus ? a + b : a - b };
@@ -177,6 +178,7 @@ async function answer(page: Page): Promise<Kind> {
 // Play until the star. Returns the kinds of questions that came by.
 export async function playRound(page: Page): Promise<Kind[]> {
   const kinds: Kind[] = [];
+  await expect(page.locator('.dots')).toBeVisible(); // count() doesn't wait for the round to open
   const total = await page.locator('.dots span').count();
   for (let n = 1; n <= total; n++) {
     await expect(page.locator('.dots')).toHaveAttribute('aria-label', `${n} van ${total}`, { timeout: 10_000 });

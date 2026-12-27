@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 60_000,
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry' },
   webServer: { command: 'npx vite preview', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'ipad', use: { ...devices['iPad (gen 7)'] } }, // Safari's engine, what he plays on

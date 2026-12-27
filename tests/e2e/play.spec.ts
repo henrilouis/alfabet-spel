@@ -92,6 +92,7 @@ test('Woorden: a round', async ({ app }) => {
 
 test('Woorden: after two wrong letters the right one shows faintly', async ({ app }) => {
   await open(app, 'Woorden');
+  await expect(app.locator('.slot').first()).toBeVisible();
   await app.keyboard.type('q');
   await expect(app.locator('.slot').first()).toHaveText('');
   await app.keyboard.type('q');

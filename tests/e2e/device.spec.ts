@@ -24,6 +24,7 @@ test('the app works offline after one visit', async ({ page, context, browserNam
 
 test.describe('3D', () => {
   test.use({ with3D: true, viewport: { width: 420, height: 560 } });
+  test.describe.configure({ timeout: 150_000 }); // without a graphics card, 3D is slow
   for (const [i, model] of MODELS.entries()) {
     test(`the ${model.name} is built and comes to life`, async ({ app }) => {
       await app.evaluate((n) => localStorage.setItem('alfabet-spel:bouw', String(n)), i);
