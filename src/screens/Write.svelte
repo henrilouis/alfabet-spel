@@ -1,7 +1,6 @@
 <script lang="ts" module>
   import type { CharacterSet } from '../rules/types.ts';
 
-  // The tab he was on, kept while he does something else.
   let chosen = $state<CharacterSet | null>(null);
 </script>
 

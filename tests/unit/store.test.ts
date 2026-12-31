@@ -19,8 +19,6 @@ test('broken saved data does not break the app', () => {
   expect(progress.get()).toEqual({});
 });
 
-// His stars and progress are saved on the iPad under these names. Changing one
-// means he loses them.
 test('progress is still read from where earlier versions saved it', () => {
   localStorage.setItem('alfabet-spel:sterren', '12');
   localStorage.setItem('alfabet-spel:voortgang', '{"letter:a":{"goed":2,"fout":1}}');

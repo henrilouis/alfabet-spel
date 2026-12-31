@@ -1,5 +1,4 @@
 <script lang="ts" generics="T extends string | number">
-  // The buttons to choose an answer from. `onright` hears if it was right at once.
   interface Props {
     options: T[];
     answer: T;

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // The finished drawing, for the tiles and the example.
   import type { Drawing } from '../rules/drawings.ts';
 
   const { drawing }: { drawing: Drawing } = $props();

@@ -1,6 +1,4 @@
 <script lang="ts">
-  // Drawing something step by step: first trace each part over a guide, then,
-  // outside a round, draw the whole thing without help.
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE, RETRY } from '../rules/data.ts';
@@ -20,7 +18,7 @@
 
   interface Props {
     drawing: Drawing;
-    inRound: boolean; // tracing once is enough
+    inRound: boolean;
     onright?: () => void;
     onnext: () => void;
   }
@@ -37,13 +35,13 @@
   let stars = $state(0);
   let drewAlone = $state(false);
   let step = 0;
-  let check: StepCheck | null = null; // of the current step
-  let finished = new Set<DrawPart>(); // parts of the steps before it
-  let lines = new Map<DrawPart, Point[][]>(); // his own lines, per part
-  let ownLines: Point[][] = []; // the drawing without a guide
-  let failed: FailedLine | null = null; // a rejected line, fading out
-  let demo: number | null = null; // when the dot that shows the way starts
-  let moving: number | null = null; // when the finished drawing starts to move
+  let check: StepCheck | null = null;
+  let finished = new Set<DrawPart>();
+  let lines = new Map<DrawPart, Point[][]>();
+  let ownLines: Point[][] = [];
+  let failed: FailedLine | null = null;
+  let demo: number | null = null;
+  let moving: number | null = null;
 
   onMount(() => {
     startTracing();
@@ -51,7 +49,7 @@
       ratio: 1,
       size: () => ({
         width: Math.min(window.innerWidth - 32, 720),
-        height: window.innerHeight - (inRound ? 245 : 210), // the round dots need room too
+        height: window.innerHeight - (inRound ? 245 : 210),
       }),
       draw,
       canDraw: () => phase === 'trace' || phase === 'alone',
@@ -67,8 +65,6 @@
       },
     });
   });
-
-  // ---------- drawing ----------
 
   function draw(ctx: CanvasRenderingContext2D, line: Point[] | null) {
     ctx.clearRect(0, 0, 100, 100);
@@ -86,7 +82,6 @@
     if (line) inkLine(ctx, line, PEN, INK);
   }
 
-  // The finished drawing does its little move.
   function move(ctx: CanvasRenderingContext2D) {
     if (moving === null) return;
     const t = Math.min(1, (performance.now() - moving) / MOVE_TIME);
@@ -102,8 +97,6 @@
     todo().forEach((p) => inkLine(ctx, p.points, 9, GUIDE));
   }
 
-  // His own lines with the colour underneath. A shape drawn in one go is
-  // coloured in just as he drew it.
   function drawPart(ctx: CanvasRenderingContext2D, part: DrawPart) {
     const own = lines.get(part) ?? [];
     const done = isDone(part);
@@ -126,7 +119,6 @@
     inkLine(ctx, [at], size * 2, fill ?? INK);
   }
 
-  // Dashes along what to draw now, and the dot that shows where to start.
   function drawHelp(ctx: CanvasRenderingContext2D) {
     const next = check?.next;
     if (!next) return;
@@ -143,8 +135,6 @@
     if (rest[0]) startDot(ctx, rest[0]);
     if (demo !== null && (next.part.dot || demoLine(ctx, rest, demo, 500 + rest.length * 14))) demo = null;
   }
-
-  // ---------- tracing ----------
 
   function startTracing() {
     phase = 'trace';
@@ -196,14 +186,11 @@
       celebrate(10);
       void speak(phrases.drawAlone(pick(PRAISE)));
       screen.later(2400, () => {
-        if (phase === 'pause') startAlone(); // or he started again in the meantime
+        if (phase === 'pause') startAlone();
       });
     }
   }
 
-  // ---------- without a guide ----------
-
-  // Nothing is checked: it is his own drawing.
   function startAlone() {
     phase = 'alone';
     stars = 1;
@@ -219,7 +206,7 @@
   }
 
   function restart() {
-    if (inRound && phase === 'pause') return; // the next question is coming
+    if (inRound && phase === 'pause') return;
     if (phase === 'alone' || phase === 'done') startAlone();
     else startTracing();
   }

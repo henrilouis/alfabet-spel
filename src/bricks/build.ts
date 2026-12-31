@@ -1,5 +1,3 @@
-// The brick build: every correct answer in a round snaps a few bricks onto
-// a model. When the round is done, the model comes alive.
 import { snap } from '../media/sfx.ts';
 import { MODELS } from '../rules/models.ts';
 import type { ModelDef } from '../rules/models.ts';
@@ -13,11 +11,15 @@ function nextModel(): ModelDef {
   return MODELS[i % MODELS.length]!;
 }
 
-const DROP = 0.5; // seconds a brick takes to fall into place
+const POP: Keyframe[] = [
+  { transform: 'scale(1)', easing: 'ease-out' },
+  { transform: 'scale(1.35) rotate(-3deg)', easing: 'ease-out', offset: 0.25 },
+  { transform: 'scale(1.25) rotate(2deg)', easing: 'ease-out', offset: 0.6 },
+  { transform: 'scale(1)' },
+];
+const DROP = 0.5;
 
-// One build per round, shown in a corner panel during the questions.
 export class Build {
-  // Where 3D doesn't work there is no build: rounds then end with a plain star.
   static start(steps: number): Build | null {
     const show = viewer();
     return show && new Build(show, steps);
@@ -29,7 +31,7 @@ export class Build {
   private readonly steps: number;
   private done = 0;
   private falling: { brick: Brick; wait: number }[] = [];
-  private turned = 1; // 0 to 1: the turn the model makes after a correct answer
+  private turned = 1;
 
   constructor(show: Viewer, steps: number) {
     this.show = show;
@@ -40,23 +42,18 @@ export class Build {
     show.show({ host: this.panel, model: this.model, full: false, update: (dt) => this.update(dt) });
   }
 
-  // Put the panel on the screen of a round.
   mount(screen: HTMLElement) {
     screen.append(this.panel);
     this.show.wake();
   }
 
-  // Snap on the next batch of bricks.
   step() {
     if (this.done >= this.steps) return;
     const { bricks } = this.model;
     const from = Math.round((this.done / this.steps) * bricks.length);
     this.done++;
     const to = Math.round((this.done / this.steps) * bricks.length);
-    this.panel.classList.remove('pop');
-    this.panel.getBoundingClientRect(); // or it wouldn't start again
-    this.panel.classList.add('pop');
-    // However many bricks there are, the last one lands within a second.
+    if (!REDUCED_MOTION.matches) this.panel.animate(POP, 900);
     const gap = Math.min(0.07, 0.5 / (to - from));
     bricks.slice(from, to).forEach((brick, i) => {
       if (REDUCED_MOTION.matches) this.model.setBrick(brick);
@@ -81,8 +78,6 @@ export class Build {
     return this.falling.length > 0 || this.turned < 1;
   }
 
-  // The finished model, big, doing its thing. Afterwards it turns slowly, and a
-  // finger can turn it too.
   finale(stage: HTMLElement) {
     const { model, show } = this;
     model.bricks.forEach((b) => model.setBrick(b));
@@ -116,8 +111,6 @@ export class Build {
   }
 }
 
-// Turn the model by dragging. While it is `away` (driving off, say) it can't be
-// turned, or it would drive the wrong way.
 function turnByHand(stage: HTMLElement, show: Viewer, ready: () => boolean) {
   let speed = 0;
   let held: { id: number; x: number; y: number; moved: number } | null = null;
@@ -148,7 +141,6 @@ function turnByHand(stage: HTMLElement, show: Viewer, ready: () => boolean) {
       held.moved = 0;
       return;
     }
-    // Spin on after a flick, then settle into the slow turn.
     speed += ((idle ? 0.45 : 0) - speed) * Math.min(1, dt * 1.8);
     show.table.rotation.y += speed * dt;
   };

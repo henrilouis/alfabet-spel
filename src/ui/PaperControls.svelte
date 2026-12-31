@@ -1,12 +1,11 @@
 <script lang="ts">
-  // The buttons under the paper in Schrijven and Tekenen.
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
   interface Props {
     onrestart: () => void;
     onask: () => void;
-    children: Snippet; // the button to go on, once he can
+    children: Snippet;
   }
   const { onrestart, onask, children }: Props = $props();
 </script>

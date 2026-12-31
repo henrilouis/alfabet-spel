@@ -1,4 +1,3 @@
-// Simple line icons, drawn with the same thick black stroke as the borders.
 export const ICONS = {
   back: '<path d="M20 12H5M11 5l-7 7 7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',

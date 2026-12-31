@@ -1,11 +1,8 @@
-// Speech: plays pre-made recordings (audio/index.json) where they exist,
-// recordings parents made for favourites, and falls back to the device's
-// Dutch voice for anything else.
 import type { Part } from '../rules/types.ts';
 
 declare global {
   interface Navigator {
-    audioSession?: { type: string }; // only in Safari
+    audioSession?: { type: string };
   }
 }
 
@@ -15,16 +12,16 @@ const buffers = new Map<string, Promise<AudioBuffer | null>>();
 export const audioContext = () => ctx;
 let index: Record<string, string> = {};
 let indexLoad: Promise<void> | null = null;
-let current: AudioBufferSourceNode | null = null; // currently playing source
-let counting: AudioBufferSourceNode[] = []; // number words scheduled ahead by countTo()
-let token = 0; // bumps on every new speak() so older sequences stop
+const playing = new Set<AudioBufferSourceNode>();
+const speaking = new Set<SpeechSynthesisUtterance>();
+const LONGEST_SENTENCE_MS = 5000;
+let token = 0;
 
-// Ignore the silent switch, like a game should (Safari 16.4+).
 function setSession(type: string) {
   try {
     if (navigator.audioSession) navigator.audioSession.type = type;
-  } catch {
-    /* not supported */
+  } catch (err) {
+    console.warn(`Could not switch the sound to ${type}`, err);
   }
 }
 setSession('playback');
@@ -34,18 +31,15 @@ const wait = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-// The audio engine can be suspended or "interrupted" (after using the
-// microphone, a phone call, or switching apps). Wake it before playing.
 export async function ensureRunning() {
   if (!ctx || ctx.state === 'running') return;
   try {
     await Promise.race([ctx.resume(), wait(600)]);
-  } catch {
-    /* stays suspended; we fall back below */
+  } catch (err) {
+    console.warn('The audio engine did not start', err);
   }
 }
 
-// iPad only allows audio after a touch: wake the audio engine on the first one.
 function unlock() {
   if (!ctx) return;
   if (ctx.state !== 'running') void ctx.resume();
@@ -65,9 +59,11 @@ function loadIndex(): Promise<void> {
 async function fetchIndex() {
   try {
     const r = await fetch('audio/index.json');
-    if (r.ok) index = (await r.json()) as Record<string, string>;
-  } catch {
-    /* no recordings: the device's voice says everything */
+    if (!r.ok) throw new Error(`audio/index.json answered ${r.status}`);
+    index = (await r.json()) as Record<string, string>;
+  } catch (err) {
+    indexLoad = null;
+    console.warn('No recordings yet, trying again at the next sentence', err);
   }
 }
 void loadIndex();
@@ -79,7 +75,7 @@ function buffer(url: string, context: AudioContext): Promise<AudioBuffer | null>
     .then((r) => r.arrayBuffer())
     .then((data) => context.decodeAudioData(data))
     .catch(() => {
-      buffers.delete(url); // try again next time
+      buffers.delete(url);
       return null;
     });
   buffers.set(url, loading);
@@ -89,8 +85,6 @@ function buffer(url: string, context: AudioContext): Promise<AudioBuffer | null>
 const fetchAll = (urls: (string | null)[]) =>
   Promise.all(urls.map((u) => (u && ctx ? buffer(u, ctx) : Promise.resolve(null))));
 
-// Plain <audio> playback, for recordings Web Audio can't decode or when
-// the audio engine won't start.
 let element: HTMLAudioElement | null = null;
 function playElement(url: string) {
   return new Promise<void>((resolve) => {
@@ -103,44 +97,32 @@ function playElement(url: string) {
   });
 }
 
-function playBuffer(buf: AudioBuffer, context: AudioContext) {
+function playBuffer(buf: AudioBuffer, context: AudioContext, at = 0) {
   return new Promise<void>((resolve) => {
     const src = context.createBufferSource();
     src.buffer = buf;
     src.connect(context.destination);
-    src.onended = () => resolve();
-    current = src;
-    src.start(0);
+    src.onended = () => {
+      playing.delete(src);
+      resolve();
+    };
+    playing.add(src);
+    src.start(at);
   });
 }
 
 function stop() {
   token++;
-  try {
-    current?.stop();
-  } catch {
-    /* already stopped */
-  }
-  current = null;
-  counting.forEach((src) => {
-    try {
-      src.stop();
-    } catch {
-      /* already stopped */
-    }
-  });
-  counting = [];
+  for (const src of playing) src.stop();
+  playing.clear();
   element?.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-// parts: strings, or { name: item } for an item's name.
-// Resolves to false if other speech cut it off.
 export async function speak(parts: Part[]): Promise<boolean> {
   stop();
   const my = token;
   await loadIndex();
-  // Fetch everything first so the parts play without gaps.
   const urls = parts.map((p) => urlFor(p));
   const [bufs] = await Promise.all([fetchAll(urls), ensureRunning()]);
   for (const [i, part] of parts.entries()) {
@@ -154,11 +136,8 @@ export async function speak(parts: Part[]): Promise<boolean> {
   return my === token;
 }
 
-const COUNT_BEAT = 0.8; // seconds from one number to the next
+const COUNT_BEAT = 0.8;
 
-// Where a word really sounds: its first loud moment. A clip can open with a
-// soft consonant (the z of "zes" takes half a second), so lining up the starts
-// of the clips would still sound uneven.
 function wordOnset(buf: AudioBuffer): number {
   const data = buf.getChannelData(0);
   const step = Math.round(buf.sampleRate / 100);
@@ -168,7 +147,7 @@ function wordOnset(buf: AudioBuffer): number {
     for (let j = i; j < Math.min(i + step, data.length); j++) sum += data[j]! ** 2;
     levels.push(sum);
   }
-  const loud = Math.max(...levels) / 4; // half the peak volume
+  const loud = Math.max(...levels) / 4;
   return (
     Math.max(
       0,
@@ -177,8 +156,6 @@ function wordOnset(buf: AudioBuffer): number {
   );
 }
 
-// Say the words one by one on a steady beat, calling onWord(i) as each sounds.
-// Resolves to false if other speech cut it off.
 export async function countTo(words: string[], onWord: (i: number) => void): Promise<boolean> {
   stop();
   const my = token;
@@ -188,7 +165,6 @@ export async function countTo(words: string[], onWord: (i: number) => void): Pro
   if (my !== token) return false;
   const bufs = loaded.filter((b) => b !== null);
   if (ctx?.state !== 'running' || bufs.length < words.length) {
-    // No recordings or no audio engine: just say them one after the other.
     for (const [i, word] of words.entries()) {
       onWord(i);
       if (!(await speak([word]))) return false;
@@ -197,17 +173,7 @@ export async function countTo(words: string[], onWord: (i: number) => void): Pro
   }
   const onsets = bufs.map(wordOnset);
   const first = ctx.currentTime + 0.05 + Math.max(0, ...onsets.map((o, i) => o - i * COUNT_BEAT));
-  const ended = bufs.map(
-    (buf, i) =>
-      new Promise<void>((resolve) => {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        src.onended = () => resolve();
-        src.start(first + i * COUNT_BEAT - onsets[i]!);
-        counting.push(src);
-      }),
-  );
+  const ended = bufs.map((buf, i) => playBuffer(buf, ctx, first + i * COUNT_BEAT - onsets[i]!));
   for (let i = 0; i < words.length; i++) {
     const at = first + i * COUNT_BEAT;
     while (my === token && ctx.currentTime < at) {
@@ -222,16 +188,13 @@ export async function countTo(words: string[], onWord: (i: number) => void): Pro
 
 function urlFor(part: Part): string | null {
   if (typeof part === 'string') return index[part] ? `audio/${index[part]}` : null;
-  return part.name.audio ?? null; // a parent's recording of the name
+  return part.name.audio ?? null;
 }
 
-// Preload clips so the first question doesn't wait on the network.
 export async function preload(parts: Part[]) {
   await loadIndex();
   await fetchAll(parts.map(urlFor));
 }
-
-// ---------- device voice fallback ----------
 
 let voice: SpeechSynthesisVoice | null = null;
 
@@ -245,7 +208,6 @@ function score(v: SpeechSynthesisVoice): number {
   let s = 0;
   if (v.lang.toLowerCase() === 'nl-nl') s += 2;
   if (v.localService) s += 1;
-  // On iPad, downloaded "Verbeterd"/"Premium" voices sound far better than the default.
   const id = `${v.name} ${v.voiceURI}`;
   if (/premium/i.test(id)) s += 4;
   else if (/enhanced|verbeterd|siri|neural|natural|online/i.test(id)) s += 3;
@@ -264,21 +226,22 @@ function tts(text: string): Promise<void> {
     u.lang = 'nl-NL';
     if (voice) u.voice = voice;
     u.rate = 0.85;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
+    const finish = () => {
+      speaking.delete(u);
+      resolve();
+    };
+    u.onend = finish;
+    u.onerror = finish;
+    speaking.add(u);
     speechSynthesis.speak(u);
-    // Some browsers never fire onend; don't hang the game.
-    setTimeout(resolve, 5000);
+    setTimeout(finish, LONGEST_SENTENCE_MS);
   });
 }
-
-// ---------- recording a name ----------
 
 export function canRecord() {
   return 'mediaDevices' in navigator && 'MediaRecorder' in window;
 }
 
-// Returns a function that stops the recording and resolves to a data URL.
 export async function startRecording(): Promise<() => Promise<string>> {
   setSession('play-and-record');
   let stream: MediaStream;

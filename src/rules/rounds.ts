@@ -1,5 +1,3 @@
-// What a round asks, question by question. The screens for the questions are in
-// src/questions.
 import { ALPHABET, COUNT_PICTURES } from './data.ts';
 import { DRAWINGS, type Drawing } from './drawings.ts';
 import { allItems } from './items.ts';
@@ -43,8 +41,6 @@ interface DrawQuestion {
 }
 export type Question = LetterQuestion | CountQuestion | SumQuestion | WordQuestion | WriteQuestion | DrawQuestion;
 
-// A question is only made up when it is asked, because a letter he gets wrong
-// changes which letters come next.
 export interface Step {
   kind: Kind;
   ask: () => Question;
@@ -65,13 +61,11 @@ export const writeRound = (set: CharacterSet): Step[] => pickCharacters(set, CHA
 export const drawRound = (): Step[] => pickDrawings(DRAWINGS_PER_ROUND).map(drawStep);
 export const sumRound = (): Step[] => drawSums(SUMS_PER_ROUND).map((sum) => step(sumQuestion(sum)));
 
-// Spelen: everything mixed.
 export async function mixedRound(): Promise<Step[]> {
   const { numberRounds, uppercase } = settings.get();
   const mix = numberRounds ? MIX : MIX_NO_NUMBERS;
   const letters = uppercase ? 'ABC' : 'abc';
   const [items, words] = await Promise.all([allItems(), pickWords(mix.word)]);
-  // One letter and one digit, or only letters without numbers.
   const characters = numberRounds
     ? shuffle([...pickCharacters(letters, 1), ...pickCharacters('123', 1)])
     : pickCharacters(letters, mix.write);
@@ -87,8 +81,6 @@ export async function mixedRound(): Promise<Step[]> {
   return planRound(mix).flatMap((kind) => waiting[kind].pop() ?? []);
 }
 
-// `recent` has the names not to use: words he has to spell in this round and
-// pictures he already had. The new one is added.
 export function letterQuestion(items: Item[], recent: string[]): LetterQuestion {
   const { item, letter } = pickPicture(
     items.filter((i) => i.letter),
@@ -101,7 +93,6 @@ export function letterQuestion(items: Item[], recent: string[]): LetterQuestion 
 
 function pickPicture(items: Item[], recent: string[]): { item: Item; letter: string } {
   const fresh = (list: Item[]) => list.filter((i) => !recent.includes(i.name));
-  // About a third of the questions use one of his favourites, when there are any.
   const favs = fresh(items.filter((i) => i.fav));
   if (favs.length && Math.random() < 0.35) {
     const item = pick(favs);
@@ -117,7 +108,6 @@ function pickPicture(items: Item[], recent: string[]): { item: Item; letter: str
 }
 
 export function countQuestion(items: Item[]): CountQuestion {
-  // 7, 8 and 9 are the tricky ones, so they come up much more often.
   const target = weightedPick(
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     (n) => ([7, 8, 9].includes(n) ? 3 : 1) * difficulty(`getal:${n}`),
@@ -143,7 +133,6 @@ function sumQuestion(sum: Sum): SumQuestion {
   };
 }
 
-// The drawings he made least often come first.
 function pickDrawings(n: number): Drawing[] {
   const drawn = progress.get();
   const made = (d: Drawing) => drawn[`teken:${d.id}`]?.goed ?? 0;

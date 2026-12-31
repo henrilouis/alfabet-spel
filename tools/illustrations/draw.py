@@ -8,7 +8,6 @@ def n(d,c): return f'<path d="{d}" fill="{c}"/>'
 def c(x,y,r,col,w=6): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{col}"'+(f' stroke="{K}" stroke-width="{w}"/>' if w else '/>')
 def e(x,y,a,b,col,w=0,t=''): return f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" fill="{col}"'+(f' stroke="{K}" stroke-width="{w}"' if w else '')+(f' transform="{t}"' if t else '')+'/>'
 def E(x,y,a,b): return f'M{x-a} {y}A{a} {b} 0 1 0 {x+a} {y}A{a} {b} 0 1 0 {x-a} {y}Z'
-# union: shapes = path string (closed) or (path,width) tube; one outline around all
 def U(col,*s):
     o=''
     for q in s: o+= f'<path d="{q}" fill="{K}" stroke="{K}" stroke-width="12"/>' if isinstance(q,str) else l(q[0],q[1]+12)

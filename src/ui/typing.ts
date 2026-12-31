@@ -1,5 +1,3 @@
-// One hidden text field, kept for the whole visit, receives the iPad's own
-// keyboard. It stays focused between words so the keyboard stays open.
 import { ALPHABET } from '../rules/data.ts';
 
 type Press = (letter: string) => void;
@@ -22,8 +20,6 @@ function typingField(): HTMLInputElement {
   });
   field.addEventListener('focus', () => document.body.classList.add('typing'));
   field.addEventListener('blur', () => document.body.classList.remove('typing'));
-  // The field can have focus without a keyboard on screen. Then the button to
-  // open it has to stay, so look at how much of the screen is covered.
   const viewport = window.visualViewport;
   viewport?.addEventListener('resize', () => {
     document.body.classList.toggle('keyboard-open', window.innerHeight - viewport.height > 120);
@@ -33,13 +29,10 @@ function typingField(): HTMLInputElement {
   return field;
 }
 
-// The iPad only opens its keyboard while handling a tap. Call this directly in
-// a tap handler (before any await) when a word comes next.
 export function openKeyboard() {
   typingField().focus();
 }
 
-// Leaving the field first makes the iPad open the keyboard again.
 export function reopenKeyboard() {
   input?.blur();
   openKeyboard();
@@ -49,7 +42,6 @@ export function stopTyping() {
   input?.blur();
 }
 
-// Send typed letters to `press`, until the function this returns is called.
 export function listenToTyping(press: Press): () => void {
   onPress = press;
   return () => {

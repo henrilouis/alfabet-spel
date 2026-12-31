@@ -1,5 +1,4 @@
 <script lang="ts">
-  // One favourite, with buttons to hear it, record its name and remove it.
   import { canRecord, speak, startRecording } from '../media/speech.ts';
   import { favourites } from '../rules/store.ts';
   import type { Favourite } from '../rules/types.ts';
@@ -9,12 +8,9 @@
 
   const { fav, onchanged }: { fav: Favourite; onchanged: () => void } = $props();
 
-  let finish = $state.raw<(() => Promise<string>) | null>(null); // while recording
+  let finish = $state.raw<(() => Promise<string>) | null>(null);
   let noMicrophone = $state(false);
 
-  // Names are short; stop by itself after 4 seconds. This also stops when the
-  // card goes away: a hidden recording would keep the microphone on and silence
-  // playback on the iPad.
   $effect(() => {
     if (!finish) return undefined;
     const timer = setTimeout(stop, 4000);

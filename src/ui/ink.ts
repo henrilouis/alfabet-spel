@@ -1,4 +1,3 @@
-// Drawing on a canvas with a finger or Apple Pencil, shared by Schrijven and Tekenen.
 import type { Point } from '../rules/types.ts';
 
 export function inkLine(ctx: CanvasRenderingContext2D, points: Point[], width: number, color: string, alpha = 1) {
@@ -23,7 +22,6 @@ export function inkLine(ctx: CanvasRenderingContext2D, points: Point[], width: n
   ctx.restore();
 }
 
-// The pulsing green dot: begin here.
 export function startDot(ctx: CanvasRenderingContext2D, [x, y]: Point) {
   ctx.fillStyle = '#7ae582';
   ctx.strokeStyle = '#111111';
@@ -34,7 +32,6 @@ export function startDot(ctx: CanvasRenderingContext2D, [x, y]: Point) {
   ctx.stroke();
 }
 
-// The orange dot that shows how to move. Returns true when it is finished.
 export function demoLine(ctx: CanvasRenderingContext2D, points: Point[], t0: number, duration: number): boolean {
   const t = Math.min(1, (performance.now() - t0) / duration);
   if (t < 0) return false;
@@ -44,7 +41,6 @@ export function demoLine(ctx: CanvasRenderingContext2D, points: Point[], t0: num
   return t >= 1;
 }
 
-// A line that was off, fading out. Returns false once it is gone.
 export interface FailedLine {
   points: Point[];
   t0: number;
@@ -55,7 +51,6 @@ export function fadingLine(ctx: CanvasRenderingContext2D, { points, t0 }: Failed
   return alpha > 0;
 }
 
-// Size the canvas on screen and draw in units where the width is 100.
 function sizeCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, width: number, ratio: number) {
   const scale = width / 100;
   const dpr = window.devicePixelRatio || 1;
@@ -72,11 +67,9 @@ interface PenHandlers {
   onLine: (points: Point[]) => void;
 }
 
-// Follows the finger or pen. `line` is what is being drawn now, or null.
 function followPen(canvas: HTMLCanvasElement, { canDraw, onStart, onLine }: PenHandlers) {
   const pen: { line: Point[] | null } = { line: null };
   let penSeen = false;
-  // Once a Pencil is used, ignore touches so a resting hand doesn't draw.
   const ignore = (e: PointerEvent) => penSeen && e.pointerType === 'touch';
   const toBox = (e: PointerEvent): Point => {
     const r = canvas.getBoundingClientRect();
@@ -109,13 +102,11 @@ function followPen(canvas: HTMLCanvasElement, { canDraw, onStart, onLine }: PenH
 }
 
 interface Paper extends PenHandlers {
-  size: () => { width: number; height: number }; // the room there is on the screen
-  ratio: number; // height of the paper for a width of 1
-  draw: (ctx: CanvasRenderingContext2D, line: Point[] | null) => void; // `line` is what he is drawing now
+  size: () => { width: number; height: number };
+  ratio: number;
+  draw: (ctx: CanvasRenderingContext2D, line: Point[] | null) => void;
 }
 
-// Keeps a canvas drawn, in the right size, and follows the pen on it.
-// Returns a function that stops it.
 export function paper(canvas: HTMLCanvasElement, { size, ratio, draw, ...handlers }: Paper) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return undefined;

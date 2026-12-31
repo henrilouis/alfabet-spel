@@ -1,4 +1,3 @@
-// What each finished model does.
 import { bark, chop, fanfare, pop, roar, siren, toot, whoosh } from '../media/sfx.ts';
 import type { Finale } from '../rules/models.ts';
 import type { Model, Spray, Viewer } from './viewer.ts';
@@ -6,7 +5,6 @@ import type { Model, Spray, Viewer } from './viewer.ts';
 interface Stage {
   show: Viewer;
   model: Model;
-  // Keep spraying bricks for some seconds, one every so many.
   stream: (seconds: number, every: number, spray: Spray) => void;
 }
 
@@ -25,28 +23,19 @@ const between = (t: number, from: number, to: number) => Math.min(1, Math.max(0,
 export const smooth = (u: number) => u * u * (3 - 2 * u);
 const speedUp = (u: number) => u ** 3;
 const slowDown = (u: number) => 1 - (1 - u) ** 3;
-// Swings from 0 to 1 and -1 and back to 0, `times` times between two moments.
 const swing = (t: number, from: number, to: number, times: number) => Math.sin(between(t, from, to) * TAU * times);
-// Jumps up `times` times between two moments.
 const hops = (t: number, from: number, to: number, times: number) =>
   Math.abs(Math.sin(between(t, from, to) * Math.PI * times));
 
-// Off the screen on one side and back in from the other. Coming in it is further
-// from the camera, so it has to start further away.
 function driveRound(t: number, model: Model, show: Viewer, off: [number, number], back: [number, number]) {
   const far = show.away('side') * 1.2;
   if (t < off[1]) model.group.position.x = speedUp(between(t, ...off)) * far;
   else model.group.position.x = -(1 - slowDown(between(t, ...back))) * far * 1.6;
-  // Down off the scene and back up onto it.
   const x = Math.abs(model.group.position.x);
   model.group.position.y = -smooth(between(x, model.edge, model.edge + 5)) * (model.def.step ?? 0);
   for (const p of model.parts) if (p.name === 'wheel') p.group.rotation.z = -model.group.position.x / 1.4;
 }
 
-// What each finished model does. `move` poses the model for a moment in time (in
-// seconds), `cues` start sounds and streams of bricks, in order of time. `away`:
-// until then the model may be off the screen. After `length` it turns slowly.
-// Points are [x, y, z] in the drawing in models.ts; an angle of 0 is forwards.
 export const FINALES: Record<Finale, Act> = {
   launch: {
     length: 5,
@@ -151,14 +140,12 @@ export const FINALES: Record<Finale, Act> = {
       ]),
     ],
   },
-  // The dragon breathes fire, twice.
   fire: {
     length: 4.2,
     move(t, model) {
       model.group.position.y = hops(t, 0.2, 1.1, 2) * 1.6;
       model.turn('wing', 'x', -(swing(t, 0.2, 3.8, 6) * 0.45));
       model.turn('tail', 'y', swing(t, 0.2, 3.8, 5) * 0.4);
-      // Leaning into it.
       model.group.rotation.z = -0.1 * (hops(t, 0.9, 1.9, 1) + hops(t, 2.5, 3.5, 1));
     },
     cues: [
@@ -172,7 +159,6 @@ export const FINALES: Record<Finale, Act> = {
       ]),
     ],
   },
-  // The ladder goes up and turns, and the fire engine sprays water.
   spray: {
     length: 4.4,
     move(t, model) {
@@ -208,12 +194,10 @@ export const FINALES: Record<Finale, Act> = {
       position.x = swing(t, 0.3, 3.1, 4) * 0.6;
       rotation.y = swing(t, 0.3, 3.1, 4) * 0.12;
       model.turn('tail', 'y', swing(t, 0.2, 3.3, 5) * 0.4);
-      // Slowly open, and shut at once.
       const u = between(t, 0.1, 2.9) * 4;
       const bite = u % 1;
       model.turn('jaw', 'z', u < 4 ? deg(38) * (bite < 0.75 ? smooth(bite / 0.75) : 1 - (bite - 0.75) / 0.25) : 0);
     },
-    // Snap, snap, snap: when the jaw shuts.
     cues: [...[0.8, 1.5, 2.2, 2.9].map((at): Cue => [at, () => void chop()]), [3.2, () => void fanfare()]],
   },
   steam: {
@@ -249,7 +233,6 @@ export const FINALES: Record<Finale, Act> = {
       const { position, rotation } = model.group;
       const u = smooth(between(t, 0.6, 4.1));
       const up = Math.sin(u * Math.PI);
-      // One round through the air, nose first.
       position.set(Math.sin(u * TAU) * 4, up * 7, (Math.cos(u * TAU) - 1) * 3);
       rotation.y = u * TAU;
       rotation.z = -0.18 * Math.sin(u * TAU);
@@ -281,7 +264,6 @@ export const FINALES: Record<Finale, Act> = {
       [2.7, () => void fanfare()],
     ],
   },
-  // Rolling on the waves, with confetti from the cannons.
   sail: {
     length: 3.8,
     move(t, model) {

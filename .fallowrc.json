@@ -16,11 +16,9 @@
     "unused-enum-member": "error",
     "unused-component-prop": "error",
     "unrendered-component": "error",
-    // Doesn't see methods called through a parameter, such as model.turn() in a finale.
     "unused-class-member": "off"
   },
   "duplication": { "tests": { "ignore": false } },
-  // The end-to-end tests cover the screens, which fallow can't measure: so no CRAP scores.
   "health": { "maxCyclomatic": 15, "maxCognitive": 15, "maxCrap": 0 },
   "boundaries": {
     "coverage": { "requireAllFiles": true, "allowUnmatched": ["index.html", "*.config.ts", "tools/*.ts"] },

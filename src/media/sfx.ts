@@ -1,4 +1,3 @@
-// Little synthesised sound effects (no files needed).
 import { audioContext, ensureRunning } from './speech.ts';
 
 function noiseBuffer(ctx: AudioContext, seconds: number) {
@@ -8,7 +7,6 @@ function noiseBuffer(ctx: AudioContext, seconds: number) {
   return buf;
 }
 
-// The "klik" of a brick snapping on.
 export async function snap(delay = 0) {
   const ctx = audioContext();
   if (!ctx) return;
@@ -26,7 +24,6 @@ export async function snap(delay = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   src.connect(bp).connect(g).connect(ctx.destination);
   src.start(t);
-  // a tiny low "thock" under it
   const o = ctx.createOscillator();
   const og = ctx.createGain();
   o.frequency.setValueAtTime(420, t);
@@ -38,7 +35,6 @@ export async function snap(delay = 0) {
   o.stop(t + 0.1);
 }
 
-// Rising rumble for a rocket launch or a car speeding off.
 export async function whoosh(duration = 1.6) {
   const ctx = audioContext();
   if (!ctx) return;
@@ -58,7 +54,6 @@ export async function whoosh(duration = 1.6) {
   src.start(t);
 }
 
-// A short happy "ta-da".
 export async function fanfare(delay = 0) {
   const ctx = audioContext();
   if (!ctx) return;
@@ -80,7 +75,6 @@ export async function fanfare(delay = 0) {
   });
 }
 
-// Firework pop.
 export async function pop(delay = 0) {
   const ctx = audioContext();
   if (!ctx) return;
@@ -98,10 +92,9 @@ export async function pop(delay = 0) {
   src.start(t);
 }
 
-// One gliding tone; the building block for the sounds below.
 interface Tone {
   type?: OscillatorType;
-  from: number; // pitch, gliding to `to`
+  from: number;
   to?: number;
   start?: number;
   length: number;
@@ -130,7 +123,6 @@ async function tones(list: Tone[], delay = 0) {
   list.forEach((n) => tone(ctx, { ...n, start: ctx.currentTime + delay + (n.start ?? 0) }));
 }
 
-// Ta-tu ta-tu: a Dutch two-tone siren, kept soft.
 export function siren(delay = 0) {
   return tones(
     [0, 1, 2, 3].map((i) => ({ from: i % 2 ? 585 : 440, start: i * 0.32, length: 0.32, volume: 0.16 })),
@@ -138,7 +130,6 @@ export function siren(delay = 0) {
   );
 }
 
-// Steam whistle: toot-toooot.
 export function toot(delay = 0) {
   return tones(
     [
@@ -149,7 +140,6 @@ export function toot(delay = 0) {
   );
 }
 
-// A small dog's "woef".
 export function bark(delay = 0) {
   return tones(
     [
@@ -160,13 +150,11 @@ export function bark(delay = 0) {
   );
 }
 
-// A friendly dragon's rumble, with the rush of the fire on top.
 export function roar(length = 1) {
   void whoosh(length);
   return tones([{ type: 'sawtooth', from: 130, to: 60, length, volume: 0.14 }]);
 }
 
-// Jaws or a sword coming down.
 export function chop() {
   void snap();
   return tones([{ from: 240, to: 90, length: 0.12, volume: 0.35 }]);

@@ -1,6 +1,4 @@
 <script lang="ts">
-  // A round of questions with a star at the end. Every correct answer adds bricks
-  // to a build, which comes alive when the round is done.
   import { onDestroy, onMount } from 'svelte';
   import { Build } from '../bricks/build.ts';
   import { speak } from '../media/speech.ts';
@@ -30,7 +28,7 @@
   const screen = whileShown();
 
   let steps = $state.raw<Step[]>([]);
-  let n = $state(0); // the current question, from 1
+  let n = $state(0);
   let question = $state.raw<Question | null>(null);
   let build = $state.raw<Build | null>(null);
   let finished = $state(false);
@@ -67,7 +65,6 @@
   }
 
   function right() {
-    // This is still inside his tap, which the iPad needs to open the keyboard.
     if (steps[n]?.kind === 'word') openKeyboard();
     if (build) build.step();
     else celebrate();

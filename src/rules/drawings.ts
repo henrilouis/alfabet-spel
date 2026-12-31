@@ -1,9 +1,3 @@
-// How to draw each thing, step by step, in a 100 x 100 box. A step has a
-// spoken line and one or more parts; within a step he may draw the parts in
-// any order. Parts are coloured in when they are done, and later parts lie on
-// top of earlier ones. To add a drawing: add it here, then record the new
-// lines (see "Stem" in the README). Avoid "een" in the lines: the voice script
-// reads it as the number one.
 import { line, arc, join } from './strokes.ts';
 import type { Point } from './types.ts';
 
@@ -46,7 +40,6 @@ const SAND = '#f3cf98';
 const INK = '#111111';
 
 const path = (...pts: Point[]) => join(...pts.slice(1).map((p, i) => line(...pts[i]!, ...p)));
-// A bend from a to b, pulled towards c.
 const bend = ([ax, ay]: Point, [cx, cy]: Point, [bx, by]: Point): Point[] => {
   const n = Math.max(2, Math.round((Math.hypot(cx - ax, cy - ay) + Math.hypot(bx - cx, by - cy)) / 2));
   return Array.from({ length: n + 1 }, (_, i) => {
@@ -56,11 +49,9 @@ const bend = ([ax, ay]: Point, [cx, cy]: Point, [bx, by]: Point): Point[] => {
   });
 };
 
-// The kinds of parts.
 const open = (points: Point[], fill: string | null = null): DrawPart => ({ points, fill, closed: false });
 const shape = (points: Point[], fill: string | null): DrawPart => ({ points, fill, closed: true });
 const poly = (fill: string | null, ...pts: Point[]) => shape(path(...pts, pts[0]!), fill);
-// Circles start at the top and go anticlockwise, like the letter o.
 const circle = (fill: string | null, cx: number, cy: number, rx: number, ry = rx) =>
   shape(arc(cx, cy, rx, ry, -90, -450), fill);
 const dot = (x: number, y: number, fill = INK, size = 2.6): DrawPart => ({ dot: true, points: [[x, y]], fill, size });
@@ -68,8 +59,6 @@ const dot = (x: number, y: number, fill = INK, size = 2.6): DrawPart => ({ dot: 
 const around = <T>(n: number, fn: (angle: number) => T) =>
   Array.from({ length: n }, (_, i) => fn((i / n) * 2 * Math.PI - Math.PI / 2));
 
-// `name` is with its article, for the spoken lines. `move` is what it does
-// when it is finished (see MOVES in draw.js).
 export const DRAWINGS: Drawing[] = [
   {
     id: 'zon',
@@ -381,21 +370,16 @@ export const DRAWINGS: Drawing[] = [
   },
 ];
 
-// ---------- checking ----------
-
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 const centre = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
 
-// The middle of a line, whichever way it was drawn.
 export function middle(points: Point[]): Point {
   return [centre(points.map((p) => p[0])), centre(points.map((p) => p[1]))];
 }
 
 const length = (pts: Point[]) => pts.slice(1).reduce((s, p, i) => s + distance(p, pts[i]!), 0);
 
-// How far from the line is still fine. Small shapes need more care, otherwise
-// a dab in the middle would count as a whole circle.
 function tolerance(part: DrawPart): number {
   if (part.dot) return 11;
   const xs = part.points.map((p) => p[0]);
@@ -412,7 +396,6 @@ interface PartCheck {
   done: boolean;
 }
 
-// The part that a drawn point is on, and the nearest point of its guide.
 function nearest(parts: PartCheck[], drawn: Point) {
   let best: { p: PartCheck; d: number; at: Point } | null = null;
   for (const p of parts) {
@@ -424,9 +407,6 @@ function nearest(parts: PartCheck[], drawn: Point) {
   return best;
 }
 
-// Keeps track of which parts of the current step are done. Unlike with
-// letters, the direction and starting point don't matter, and a line may be
-// drawn in several goes.
 export class StepCheck {
   readonly parts: PartCheck[];
 
@@ -443,14 +423,12 @@ export class StepCheck {
     return this.parts.every((p) => p.done);
   }
 
-  // The next bit to draw: the part and the point to start from.
   get next() {
     const p = this.parts.find((x) => !x.done);
     if (!p) return null;
     return { part: p.part, from: Math.max(0, p.hit.indexOf(false)) };
   }
 
-  // Returns the part this line belongs to, or null when it is off.
   add(drawn: Point[]): DrawPart | null {
     const todo = this.parts.filter((p) => !p.done);
     const dots = todo.filter((p) => p.part.dot);
@@ -460,7 +438,6 @@ export class StepCheck {
     if (length(pts) < 4) return null;
     const hits = pts.map((at) => nearest(todo, at)).filter((hit) => hit !== null);
     if (hits.length / pts.length < 0.7) return null;
-    // Only the nearest bit of the guide counts, so half a circle is not a whole one.
     for (const { p, at } of hits) {
       p.part.points.forEach((q, i) => {
         if (distance(at, q) < 4.5) p.hit[i] = true;
@@ -471,7 +448,6 @@ export class StepCheck {
     return todo.reduce((a, b) => (score(b) > score(a) ? b : a)).part;
   }
 
-  // A tap, or a tiny circle or scribble, on a dot.
   tap(dots: PartCheck[], drawn: Point[]): DrawPart | null {
     const mid = middle(drawn);
     if (drawn.some((p) => distance(p, mid) > 10)) return null;
@@ -483,7 +459,6 @@ export class StepCheck {
   }
 }
 
-// Points at most 2 apart, so a quick line counts as much as a slow one.
 function spread(points: Point[]): Point[] {
   return points.length < 2 ? points : join(...points.slice(1).map((p, i) => line(...points[i]!, ...p)));
 }

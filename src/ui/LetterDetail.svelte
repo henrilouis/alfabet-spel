@@ -1,5 +1,4 @@
 <script lang="ts">
-  // One letter, big, with the things that start with it.
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { allItems } from '../rules/items.ts';
@@ -11,7 +10,7 @@
 
   const { letter, onclose }: { letter: string; onclose: () => void } = $props();
 
-  let items = $state.raw<Item[]>([]); // his favourites first, so his own things show up
+  let items = $state.raw<Item[]>([]);
   let idx = $state(0);
   const item = $derived(items[idx % items.length]);
 

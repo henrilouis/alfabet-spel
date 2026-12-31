@@ -1,6 +1,3 @@
-// Draws the brick models in 3D with three.js. One canvas is shared by the small
-// panel during a round and the big finale after it, because iPads allow only a
-// few 3D canvases at a time.
 import {
   BackSide,
   BoxGeometry,
@@ -29,7 +26,7 @@ import { COLORS } from '../rules/models.ts';
 import type { Axis, ModelDef, PartSpec, Range, Shape } from '../rules/models.ts';
 import { pick } from '../rules/random.ts';
 
-type Place = [x: number, y: number, z?: number]; // in the drawing in models.ts
+type Place = [x: number, y: number, z?: number];
 
 interface Cube {
   x: number;
@@ -44,7 +41,6 @@ interface Cubes {
   cubes: Map<string, Cube>;
 }
 
-// One box, stud or wheel of a brick, and where it is among its copies.
 type Form = [kind: 'box', w: number, h: number, d: number] | [kind: 'stud'] | [kind: 'wheel', r: number];
 interface Piece {
   shape: Form;
@@ -74,8 +70,8 @@ interface ModelPart {
 }
 
 interface Flight {
-  reach: number; // how far it flies, in brick units
-  fall?: number; // how far it drops
+  reach: number;
+  fall?: number;
   life?: number;
   size?: number;
   color: string;
@@ -90,10 +86,10 @@ export interface Spray extends Omit<Flight, 'color'> {
   count?: number;
 }
 
-const GAP = 0.06; // between two bricks
-const LINE = 0.07; // thickness of the black outline
-const STUD = 0.2; // height of a stud
-const PITCH = 0.32; // looking down on the model a little
+const GAP = 0.06;
+const LINE = 0.07;
+const STUD = 0.2;
+const PITCH = 0.32;
 const FOV = 24;
 
 export const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -104,9 +100,6 @@ const range = (v: Range): number[] => {
 };
 const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 
-// ---------- from shapes to bricks ----------
-
-// The cubes of one shape, before it is mirrored.
 function cubesOf(s: Shape): Cube[] {
   if ('rows' in s) {
     const [ax, ay] = s.at ?? [0, 0];
@@ -125,7 +118,6 @@ function cubesOf(s: Shape): Cube[] {
   return range(s.x).flatMap((x) => column.map((c) => ({ x, ...c })));
 }
 
-// Fill in the cubes of a model, separately for every moving part.
 function toCubes(shapes: Shape[]): Cubes[] {
   const parts = new Map<string, Cubes>();
   const both = shapes.flatMap((s) => (s.mirror ? [1, -1] : [1]).map((side) => ({ s, side })));
@@ -152,8 +144,6 @@ const NEIGHBOURS = [
   [0, 0, -1],
 ] as const;
 
-// Join cubes of one colour into bricks of at most 4 by 2, staggered like real
-// brickwork. Bricks you can never see are left out.
 function toBricks(cubes: Map<string, Cube>) {
   const used = new Set<string>();
   const bricks: (Cube & { w: number; d: number; studs: [x: number, z: number][] })[] = [];
@@ -179,16 +169,12 @@ function toBricks(cubes: Map<string, Cube>) {
   return bricks;
 }
 
-// ---------- geometry and materials, shared by all models ----------
-
 interface Geometry {
   solid: BufferGeometry;
   outline: BufferGeometry;
 }
 
 const geometries = new Map<string, Geometry>();
-// Returns the shape and a slightly
-// bigger one: its black inside, seen around the edges, is the outline.
 function geometry(form: Form): Geometry {
   const id = form.join();
   const known = geometries.get(id);
@@ -227,7 +213,6 @@ const ghostMaterial = new MeshStandardMaterial({ color: '#d9d2c4', roughness: 1 
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 const UPRIGHT = new Quaternion();
 
-// Many copies of one shape, each with its own place and colour.
 function copies(shape: Geometry, count: number, material: Material): InstancedMesh {
   const mesh = new InstancedMesh(shape.solid, material, count);
   mesh.frustumCulled = false;
@@ -245,21 +230,19 @@ function outlined(shape: Geometry, count: number) {
   return { solid, outline };
 }
 
-// ---------- a model ----------
-
 export class Model {
   readonly def: ModelDef;
   readonly root = new Group();
-  readonly base = new Group(); // the scene, which stays put
-  readonly group = new Group(); // the model itself, which moves in the finale
+  readonly base = new Group();
+  readonly group = new Group();
   readonly parts: ModelPart[] = [];
   readonly bricks: Brick[] = [];
   readonly meshes: InstancedMesh[] = [];
-  readonly center: number; // the model turns around its own middle
+  readonly center: number;
   readonly floor: number;
   readonly height: number;
   readonly radius: number;
-  readonly edge: number; // where the scene ends to the left and right, for driving off it
+  readonly edge: number;
 
   constructor(def: ModelDef) {
     this.def = def;
@@ -295,12 +278,10 @@ export class Model {
         ]);
       }
     }
-    // Build from the bottom up.
     this.bricks.sort((a, b) => b.y - a.y || a.x - b.x);
     this.rest();
   }
 
-  // A point of the drawing (x, y down, z) in the 3D model.
   point([x, y, z = 0]: Place): Vector3 {
     return new Vector3(x - this.center, this.floor - y, z);
   }
@@ -328,7 +309,6 @@ export class Model {
     (parent?.group ?? into).add(group);
     this.parts.push({ name, side, group, pivot, home: group.position.clone(), rest: spec?.rest ?? {} });
 
-    // All pieces with the same shape are copies of one mesh.
     const placed = new Map<Piece, Placed>();
     const pieces = bricks.flatMap((b) => b.items);
     const shapes = new Map(pieces.map((p) => [p.shape.join(), p.shape]));
@@ -347,7 +327,6 @@ export class Model {
     this.bricks.push(...bricks.map((b) => ({ ...b, items: b.items.map((p) => placed.get(p)!) })));
   }
 
-  // Put a brick in its place, `drop` units above it, or only show where it will go.
   setBrick(brick: Brick, { ghost = false, drop = 0 } = {}) {
     const m = new Matrix4();
     for (const item of brick.items) {
@@ -359,7 +338,6 @@ export class Model {
     }
   }
 
-  // Everything back in its place, as it was built.
   rest() {
     this.group.position.set(0, 0, 0);
     this.group.rotation.set(0, 0, 0);
@@ -372,7 +350,6 @@ export class Model {
   }
 
   private turnPart(p: ModelPart, axis: Axis, angle: number) {
-    // The part on the other side is a mirror image.
     p.group.rotation[axis] = ((p.rest[axis] ?? 0) + angle) * (axis === 'z' ? 1 : p.side);
   }
 
@@ -380,7 +357,6 @@ export class Model {
     this.parts.filter((p) => p.name === name).forEach((p) => this.turnPart(p, axis, angle));
   }
 
-  // Let bricks of these colours light up.
   light(colors: string, on: boolean) {
     for (const item of this.bricks.flatMap((b) => b.items)) {
       if (!colors.includes(item.color)) continue;
@@ -394,8 +370,6 @@ export class Model {
     this.meshes.forEach((m) => m.dispose());
   }
 }
-
-// ---------- loose bricks: fire, water, steam, confetti ----------
 
 const MAX_LOOSE = 260;
 
@@ -470,8 +444,6 @@ class LooseBricks {
   }
 }
 
-// ---------- the canvas ----------
-
 interface Showing {
   host: HTMLElement;
   model: Model;
@@ -480,7 +452,7 @@ interface Showing {
 }
 
 export class Viewer {
-  readonly table = new Group(); // turns the model in front of the camera
+  readonly table = new Group();
   pitch = PITCH;
   private readonly renderer = new WebGLRenderer({ alpha: true, antialias: true });
   private readonly canvas: HTMLCanvasElement;
@@ -519,9 +491,6 @@ export class Viewer {
     this.loose = new LooseBricks(this.table);
   }
 
-  // Show a model in `host`. With `full`, the canvas covers the whole screen, so
-  // the model can fly out of the host; the host still says where it stands.
-  // `update(dt)` runs before every frame and returns false when nothing moves.
   show(showing: Showing) {
     const { host, model, full } = showing;
     if (this.showing && this.showing.model !== model) this.showing.model.dispose();
@@ -551,7 +520,6 @@ export class Viewer {
       this.running = false;
       return;
     }
-    // Never skip ahead after a hiccup, so no part of the show is missed.
     const dt = this.last === null ? 0 : Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
     this.frame(this.showing);
@@ -562,11 +530,9 @@ export class Viewer {
     else this.running = false;
   };
 
-  // Aim the camera so the model fits the host, whichever way it is turned.
   private frame({ host, model, full }: Showing) {
     const { camera } = this;
     const box = host.getBoundingClientRect();
-    // The panel is scaled up for a moment when bricks land; its own size stays the same.
     const w = full ? box.width : host.clientWidth;
     const h = full ? box.height : host.clientHeight;
     const width = full ? window.innerWidth : w;
@@ -583,7 +549,6 @@ export class Viewer {
     const unitsHigh = Math.max(tall, wide / (w / h)) * (full ? 0.86 : 0.92);
     this.unitsPerPixel = unitsHigh / h;
     const distance = unitsHigh / 2 / Math.tan((FOV * Math.PI) / 360) + model.radius * 0.6;
-    // The front of the scene hangs lower in view than the model's own middle.
     const middle = model.height / 2 - model.radius * Math.sin(this.pitch) * 0.4;
     camera.position.set(0, middle + Math.sin(this.pitch) * distance, Math.cos(this.pitch) * distance);
     camera.lookAt(0, middle, 0);
@@ -594,7 +559,6 @@ export class Viewer {
     this.box = box;
   }
 
-  // How far the model has to move to be off the screen, in brick units.
   away(side: 'up' | 'side'): number {
     const { box, showing, unitsPerPixel: u } = this;
     if (!showing) return 0;
@@ -602,7 +566,6 @@ export class Viewer {
     return (Math.max(box.left, window.innerWidth - box.right) + box.width) * u * 1.15 + showing.model.radius;
   }
 
-  // Loose bricks out of a point of the model (or of one of its parts).
   spray({ from, angle = 0, spread, reach, part, colors, count = 1, ...rest }: Spray) {
     if (REDUCED_MOTION.matches || !this.showing) return;
     const { table } = this;
@@ -626,7 +589,6 @@ export class Viewer {
     }
   }
 
-  // Loose bricks in all directions from a point around the model.
   firework(at: Vector3, { reach = 6, count = 26, colors = 'RYBGMOP' } = {}) {
     if (REDUCED_MOTION.matches) return;
     for (let i = 0; i < count; i++) {
@@ -642,7 +604,6 @@ export class Viewer {
 }
 
 let shared: Viewer | null | undefined;
-// The one viewer, or null where 3D doesn't work.
 export function viewer(): Viewer | null {
   if (shared === undefined) {
     try {

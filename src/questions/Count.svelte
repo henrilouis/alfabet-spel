@@ -1,5 +1,4 @@
 <script lang="ts">
-  // How many are there?
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE } from '../rules/data.ts';
@@ -39,7 +38,6 @@
   }
 
   async function wrong(n: number) {
-    // Only count along if he didn't already choose again.
     if ((await speak(phrases.wrongNumber(n))) && screen.shown) await counter.count(target);
   }
 </script>

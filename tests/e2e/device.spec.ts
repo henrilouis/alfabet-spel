@@ -1,13 +1,28 @@
+import type { Page } from '@playwright/test';
 import { MODELS } from '../../src/rules/models.ts';
-// The parts that depend on the device: sound, offline use and 3D.
 import { test, expect, open, button, playRound } from './app.ts';
 
-test('the recorded voice is used', async ({ page }) => {
-  await page.goto('./');
+async function hearRecording(page: Page) {
   const clip = page.waitForResponse(/\/audio\/[0-9a-f]+\.mp3$/);
   await open(page, 'Letters');
   await button(page, 'K').click();
   expect((await clip).ok()).toBe(true);
+}
+
+test('the recorded voice is used', async ({ page }) => {
+  await page.goto('./');
+  await hearRecording(page);
+});
+
+test.describe('when the recordings fail to load at first', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('they are used as soon as they can be loaded', async ({ page }) => {
+    await page.route('**/audio/index.json', (route) => route.abort(), { times: 1 });
+    const failed = page.waitForEvent('requestfailed');
+    await page.goto('./');
+    await failed;
+    await hearRecording(page);
+  });
 });
 
 test('the app works offline after one visit', async ({ page, context, browserName }) => {
@@ -23,7 +38,6 @@ test('the app works offline after one visit', async ({ page, context, browserNam
 });
 
 test('Safari may not start a pinch', async ({ app }) => {
-  // Playwright can't pinch in Safari's engine, so send the event a pinch starts with.
   const allowed = await app.evaluate(() =>
     document.body.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true })),
   );
@@ -39,7 +53,6 @@ test('pinching does not zoom, swiping still scrolls', async ({ browser, browserN
     serviceWorkers: 'block',
   });
   const page = await context.newPage();
-  // Leave out the setting that Safari ignores, to test what is left.
   await page.route('./', async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace(', user-scalable=no', '') });
@@ -48,7 +61,6 @@ test('pinching does not zoom, swiping still scrolls', async ({ browser, browserN
   await open(page, 'Letters');
   await expect(button(page, 'K')).toBeVisible();
   const client = await context.newCDPSession(page);
-  // Moves fingers in ten steps; `at` gives where they are, from 0 (start) to 1 (end).
   const move = async (at: (t: number) => { x: number; y: number }[]) => {
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
     for (let i = 1; i <= 10; i++) {
@@ -61,7 +73,7 @@ test('pinching does not zoom, swiping still scrolls', async ({ browser, browserN
     { x: 360 - 160 * t, y: 250 },
     { x: 440 + 160 * t, y: 250 },
   ]);
-  await page.waitForTimeout(300); // a zoom would show by now
+  await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   await move((t) => [{ x: 400, y: 400 - 200 * t }]);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
@@ -70,7 +82,7 @@ test('pinching does not zoom, swiping still scrolls', async ({ browser, browserN
 
 test.describe('3D', () => {
   test.use({ with3D: true, viewport: { width: 420, height: 560 } });
-  test.describe.configure({ timeout: 150_000 }); // without a graphics card, 3D is slow
+  test.describe.configure({ timeout: 150_000 });
   for (const [i, model] of MODELS.entries()) {
     test(`the ${model.name} is built and comes to life`, async ({ app }) => {
       await app.evaluate((n) => localStorage.setItem('alfabet-spel:bouw', String(n)), i);
@@ -78,7 +90,7 @@ test.describe('3D', () => {
       test.skip(!(await app.locator('.build-panel').count()), 'no 3D in this browser');
       await playRound(app);
       await expect(app.locator('.finale')).toBeAttached();
-      await app.waitForTimeout(5000); // the longest finale; an error in it fails the test
+      await app.waitForTimeout(5000);
     });
   }
 });

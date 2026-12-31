@@ -1,4 +1,3 @@
-// A stand-in for the browser's localStorage, for the tests that run without one.
 const data = new Map<string, string>();
 
 globalThis.localStorage = {

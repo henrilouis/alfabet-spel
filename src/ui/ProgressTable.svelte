@@ -1,7 +1,6 @@
 <script lang="ts">
   import { progress } from '../rules/store.ts';
 
-  // What went wrong most often comes first.
   const rows = Object.entries(progress.get())
     .map(([key, count]) => ({ key, ...count }))
     .sort((a, b) => b.fout - a.fout || a.key.localeCompare(b.key));

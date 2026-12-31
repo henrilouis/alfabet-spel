@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Spelling a whole word: see a picture, hear the word, type it letter by letter.
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE } from '../rules/data.ts';
@@ -24,13 +23,12 @@
   const screen = whileShown();
 
   let pos = $state(0);
-  let misses = $state(0); // at this letter
+  let misses = $state(0);
   let shaking = $state(false);
 
   const ask = () => speak(phrases.spellPrompt(item));
   onMount(() => {
     void ask();
-    // Usually it already has focus, from the tap before this or the previous word.
     openKeyboard();
     return listenToTyping(press);
   });
@@ -64,9 +62,7 @@
 <button class="q-picture small" aria-label="Nog een keer horen" onclick={ask}><Picture {item} /></button>
 <button class="slots" aria-label="Typen" onclick={openKeyboard}>
   {#each word as letter, i (i)}
-    <!-- After two misses, show which letter comes next. -->
     {const ghost = $derived(i === pos && misses >= 2)}
-    <!-- A new element for each miss, so that it shakes again. -->
     {#key i === pos && misses}
       <span class={['slot', { now: i === pos, filled: i < pos, ghost, wrong: i === pos && shaking }]}>
         {i < pos || ghost ? showLetter(letter) : ''}

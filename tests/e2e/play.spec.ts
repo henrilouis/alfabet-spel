@@ -67,7 +67,7 @@ test('Rekenen: the pictures only appear after a wrong answer', async ({ app }) =
 
 test('Rekenen: a quick right answer after a wrong one still gets its praise', async ({ app }) => {
   await app.evaluate(() => {
-    window.speechTime = 300;
+    window.speechTime = 60_000;
   });
   await open(app, 'Rekenen');
   const { answer } = await readSum(app);
@@ -76,13 +76,16 @@ test('Rekenen: a quick right answer after a wrong one still gets its praise', as
     .filter({ hasNotText: new RegExp(`^${answer}$`) })
     .first()
     .click();
+  await app.evaluate(() => {
+    window.speechTime = 300;
+  });
   await button(app, String(answer)).click();
   await expect(app.locator('.dots')).toHaveAttribute('aria-label', '2 van 5');
   const said = await app.evaluate(() => window.said);
   expect(said.filter((s) => / is \S+\.$/.test(s.text) && !s.text.startsWith('Dat')).map((s) => s.finished)).toEqual([
     true,
   ]);
-  expect(said.map((s) => s.text)).not.toContain('een');
+  expect(said.map((s) => s.text)).not.toContain('één');
 });
 
 test('Woorden: a round', async ({ app }) => {

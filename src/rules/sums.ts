@@ -1,4 +1,3 @@
-// Which sums he gets. The screen for them is in math.js.
 import { weightedPick } from './random.ts';
 import { settings, progress } from './store.ts';
 import type { Sum } from './types.ts';
@@ -19,20 +18,10 @@ export function allSums(withMinus: boolean): Sum[] {
 function difficulty(sum: Sum): number {
   const e = progress.get()[`som:${sum.a}${sum.op}${sum.b}`];
   const base = e ? Math.max(0.4, 1 + e.fout * 1.5 - e.goed * 0.3) : 1.2;
-  // 7, 8 and 9 are the tricky numbers: answers with them come up more often.
   return base * ([7, 8, 9].includes(sum.answer) ? 2 : 1);
 }
 
-// Minus used to be off by default; turn it on once for everyone (Harry's choice).
-function migrateMinus() {
-  if (localStorage.getItem('alfabet-spel:min-aan')) return;
-  settings.set({ minus: true });
-  localStorage.setItem('alfabet-spel:min-aan', '1');
-}
-
-// Pick n different sums, the ones he finds hard more often.
 export function drawSums(n: number): Sum[] {
-  migrateMinus();
   const pool = allSums(settings.get().minus);
   const sums: Sum[] = [];
   while (sums.length < n) {

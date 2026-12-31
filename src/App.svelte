@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Which screen is showing.
   import { drawRound, mixedRound, sumRound, wordRound, writeRound, type Step } from './rules/rounds.ts';
   import DrawScreen from './screens/Draw.svelte';
   import Home from './screens/Home.svelte';

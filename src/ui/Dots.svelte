@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Progress squares at the top of a round; n is the current question, from 1.
   const { n, total }: { n: number; total: number } = $props();
 </script>
 
