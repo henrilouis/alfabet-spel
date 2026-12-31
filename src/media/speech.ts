@@ -6,13 +6,14 @@ declare global {
   }
 }
 
-const ctx = 'AudioContext' in window ? new AudioContext() : null;
+const newContext = () => ('AudioContext' in window ? new AudioContext() : null);
+let ctx = newContext();
 const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
 export const audioContext = () => ctx;
 let index: Record<string, string> = {};
 let indexLoad: Promise<void> | null = null;
-const playing = new Set<AudioBufferSourceNode>();
+const playing = new Map<AudioBufferSourceNode, () => void>();
 const speaking = new Set<SpeechSynthesisUtterance>();
 const LONGEST_SENTENCE_MS = 5000;
 let token = 0;
@@ -51,6 +52,14 @@ function unlock() {
 }
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('touchend', unlock, { capture: true });
+
+function replaceFrozenContext() {
+  if (document.visibilityState !== 'visible') return;
+  stop();
+  void ctx?.close();
+  ctx = newContext();
+}
+document.addEventListener('visibilitychange', replaceFrozenContext);
 
 function loadIndex(): Promise<void> {
   indexLoad ??= fetchIndex();
@@ -106,14 +115,17 @@ function playBuffer(buf: AudioBuffer, context: AudioContext, at = 0) {
       playing.delete(src);
       resolve();
     };
-    playing.add(src);
+    playing.set(src, resolve);
     src.start(at);
   });
 }
 
 function stop() {
   token++;
-  for (const src of playing) src.stop();
+  for (const [src, ended] of playing) {
+    src.stop();
+    ended();
+  }
   playing.clear();
   element?.pause();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -164,7 +176,8 @@ export async function countTo(words: string[], onWord: (i: number) => void): Pro
   const [loaded] = await Promise.all([fetchAll(urls), ensureRunning()]);
   if (my !== token) return false;
   const bufs = loaded.filter((b) => b !== null);
-  if (ctx?.state !== 'running' || bufs.length < words.length) {
+  const context = ctx;
+  if (context?.state !== 'running' || bufs.length < words.length) {
     for (const [i, word] of words.entries()) {
       onWord(i);
       if (!(await speak([word]))) return false;
@@ -172,12 +185,12 @@ export async function countTo(words: string[], onWord: (i: number) => void): Pro
     return true;
   }
   const onsets = bufs.map(wordOnset);
-  const first = ctx.currentTime + 0.05 + Math.max(0, ...onsets.map((o, i) => o - i * COUNT_BEAT));
-  const ended = bufs.map((buf, i) => playBuffer(buf, ctx, first + i * COUNT_BEAT - onsets[i]!));
+  const first = context.currentTime + 0.05 + Math.max(0, ...onsets.map((o, i) => o - i * COUNT_BEAT));
+  const ended = bufs.map((buf, i) => playBuffer(buf, context, first + i * COUNT_BEAT - onsets[i]!));
   for (let i = 0; i < words.length; i++) {
     const at = first + i * COUNT_BEAT;
-    while (my === token && ctx.currentTime < at) {
-      await wait(Math.max(10, (at - ctx.currentTime) * 1000));
+    while (my === token && context.currentTime < at) {
+      await wait(Math.max(10, (at - context.currentTime) * 1000));
     }
     if (my !== token) return false;
     onWord(i);
@@ -254,17 +267,19 @@ export async function startRecording(): Promise<() => Promise<string>> {
   const rec = new MediaRecorder(stream);
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => chunks.push(e.data);
+  const audio = new Promise<string>((resolve) => {
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      setSession('playback');
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/mp4' });
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(blob);
+    };
+  });
   rec.start();
-  return () =>
-    new Promise<string>((resolve) => {
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setSession('playback');
-        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/mp4' });
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(blob);
-      };
-      rec.stop();
-    });
+  return () => {
+    if (rec.state !== 'inactive') rec.stop();
+    return audio;
+  };
 }

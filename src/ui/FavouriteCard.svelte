@@ -17,7 +17,7 @@
     const recording = finish;
     return () => {
       clearTimeout(timer);
-      if (finish === recording) void recording();
+      void recording();
     };
   });
 
