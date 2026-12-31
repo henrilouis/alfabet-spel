@@ -22,6 +22,52 @@ test('the app works offline after one visit', async ({ page, context, browserNam
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
+test('Safari may not start a pinch', async ({ app }) => {
+  // Playwright can't pinch in Safari's engine, so send the event a pinch starts with.
+  const allowed = await app.evaluate(() =>
+    document.body.dispatchEvent(new Event('gesturestart', { bubbles: true, cancelable: true })),
+  );
+  expect(allowed).toBe(false);
+});
+
+test('pinching does not zoom, swiping still scrolls', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright can only pinch in Chromium');
+  const context = await browser.newContext({
+    viewport: { width: 810, height: 500 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  // Leave out the setting that Safari ignores, to test what is left.
+  await page.route('./', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace(', user-scalable=no', '') });
+  });
+  await page.goto('./');
+  await open(page, 'Letters');
+  await expect(button(page, 'K')).toBeVisible();
+  const client = await context.newCDPSession(page);
+  // Moves fingers in ten steps; `at` gives where they are, from 0 (start) to 1 (end).
+  const move = async (at: (t: number) => { x: number; y: number }[]) => {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+    for (let i = 1; i <= 10; i++) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 10) });
+      await page.waitForTimeout(16);
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await move((t) => [
+    { x: 360 - 160 * t, y: 250 },
+    { x: 440 + 160 * t, y: 250 },
+  ]);
+  await page.waitForTimeout(300); // a zoom would show by now
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  await move((t) => [{ x: 400, y: 400 - 200 * t }]);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await context.close();
+});
+
 test.describe('3D', () => {
   test.use({ with3D: true, viewport: { width: 420, height: 560 } });
   test.describe.configure({ timeout: 150_000 }); // without a graphics card, 3D is slow

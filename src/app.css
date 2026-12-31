@@ -67,6 +67,7 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
+  touch-action: pan-x pan-y; /* scrolling, but no zooming with two fingers or a double tap */
 }
 
 /* things drive off the reward screen; that should not make the page scroll sideways */
