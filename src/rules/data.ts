@@ -1,7 +1,5 @@
 export const ALPHABET = [...'abcdefghijklmnopqrstuvwxyz'];
 
-// Starter pictures so every common letter has something to match.
-// Favourites added by a parent are mixed in with these.
 export const STARTER_WORDS = [
   { word: 'aap', image: 'images/woorden/aap.svg' },
   { word: 'aardbei', image: 'images/woorden/aardbei.svg' },
@@ -188,7 +186,6 @@ export const STARTER_WORDS = [
   { word: 'zwaan', image: 'images/woorden/zwaan.svg' },
 ];
 
-// Things to count in number rounds.
 export const COUNT_PICTURES = [
   'appel',
   'ster',
@@ -202,12 +199,11 @@ export const COUNT_PICTURES = [
   'ninja',
 ].map((n) => `images/woorden/${n}.svg`);
 
-export const NUMBER_WORDS = ['nul', 'een', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
+export const NUMBER_WORDS = ['nul', 'één', 'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
 
 export const PRAISE = ['Goed zo!', 'Super!', 'Knap hoor!', 'Ja, goed!', 'Top!', 'Wauw!'];
 export const RETRY = ['Probeer het nog eens.', 'Bijna! Nog een keer.', 'Kijk nog eens goed.'];
 
-// First letter of a name, the way it is used in the game.
 export function firstLetter(name: string): string | null {
   const c = name
     .trim()

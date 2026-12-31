@@ -3,7 +3,7 @@
 Usage:
   python tools/generate_audio_google.py voices
   python tools/generate_audio_google.py samples OUT_DIR VOICE [VOICE ...]
-  node tools/list-phrases.mjs > /tmp/phrases.json
+  node tools/list-phrases.ts > /tmp/phrases.json
   python tools/generate_audio_google.py all /tmp/phrases.json VOICE
 
 VOICE is a full name such as nl-NL-Chirp3-HD-Kore. Needs ffmpeg, and an API key in
@@ -24,10 +24,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 API = 'https://texttospeech.googleapis.com/v1/'
 AUDIO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'audio')
-RATE = 0.9  # a bit slower than normal speech, for young listeners
+RATE = 0.9
 
-# Dutch letter names. Without these the voice often says them in English ("double you").
-# Google only accepts a limited set of sounds; "ɛr" and "ɣeː", for example, are refused.
 LETTERS = {
     'A': 'aː', 'B': 'beː', 'C': 'seː', 'D': 'deː', 'E': 'eː', 'F': 'ɛf', 'G': 'xeː',
     'H': 'ɦaː', 'I': 'i', 'J': 'jeː', 'K': 'kaː', 'L': 'ɛl', 'M': 'ɛm', 'N': 'ɛn',
@@ -37,8 +35,6 @@ LETTERS = {
 
 def speech_input(text):
     text = re.sub(r'\bY\b', 'Griekse ij', text)
-    # The number 1 is "één". Only in these phrases does "een" mean "a".
-    text = re.sub(r'\been\b(?! (?:ster|keer)\b)', 'één', text)
     sounds = {letter: LETTERS[letter] for letter in re.findall(r'\b[A-Z]\b', text)}
     if 'één' in text:
         sounds['één'] = 'eːn'
@@ -51,7 +47,6 @@ def speech_input(text):
 SAMPLES = ([f'{letter}.' for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
            + ['A. A van aap.', 'Dat is de W.', 'Je kunt de G schrijven!', 'begint met de E.'])
 
-# Trim leading/trailing silence so sentence parts join up nicely.
 TRIM = ('silenceremove=start_periods=1:start_threshold=-50dB,areverse,'
         'silenceremove=start_periods=1:start_threshold=-50dB,areverse')
 
@@ -74,15 +69,12 @@ def call(path, body=None):
 
 
 def speech_seconds(wav):
-    """Seconds between the first and last audible moment (24 kHz, 16-bit mono)."""
     samples = array.array('h', wav[44:44 + (len(wav) - 44) // 2 * 2])
     loud = [i for i in range(0, len(samples), 240) if max(map(abs, samples[i:i + 240])) > 330]
     return (loud[-1] - loud[0]) / 24000 if loud else 0
 
 
 def synthesize(text, voice, target):
-    # Google now and then returns silence, a cut-off sound or babble, mostly for single
-    # letters, so a take of an odd length is redone.
     shortest = max(0.22, 0.035 * len(text))
     longest = 0.8 if len(text) <= 2 and text != 'Y.' else 60
     for _ in range(12):
@@ -122,7 +114,6 @@ def main():
         voice = sys.argv[3]
         index, jobs = {}, []
         for text in phrases:
-            # The name covers voice, speed and pronunciation, so changing any of them makes a new clip.
             key = f'{voice}|{RATE}|{json.dumps(speech_input(text), ensure_ascii=False)}'
             index[text] = hashlib.sha1(key.encode()).hexdigest()[:12] + '.mp3'
             target = os.path.join(AUDIO_DIR, index[text])

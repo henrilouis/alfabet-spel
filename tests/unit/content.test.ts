@@ -1,4 +1,3 @@
-// The words, pictures, recordings and models have to fit together.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { ALPHABET, COUNT_PICTURES, firstLetter, STARTER_WORDS } from '../../src/rules/data.ts';

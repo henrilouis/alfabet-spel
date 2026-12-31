@@ -1,5 +1,4 @@
 {
-  // For svelte-check: also reads the .svelte files, which Oxlint can't do yet.
   "extends": "./tsconfig.json",
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
 }

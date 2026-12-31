@@ -60,7 +60,6 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Only a version that passed everything goes live.
   deploy:
     name: Publish to GitHub Pages
     if: ${{ github.event_name == 'push' }}

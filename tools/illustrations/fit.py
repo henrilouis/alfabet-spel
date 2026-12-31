@@ -1,4 +1,3 @@
-# render each svg with a wide viewBox, measure the ink, and set a square viewBox around it
 import subprocess,re,glob,json
 from PIL import Image,ImageChops
 js='''const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:320,height:320}});

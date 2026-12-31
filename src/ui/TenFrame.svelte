@@ -1,6 +1,4 @@
 <script lang="ts">
-  // Things in rows of five, so counting is easier. `cells` has a class for each
-  // thing and `lit` is how many are counted so far.
   interface Props {
     image: string;
     cells: string[];

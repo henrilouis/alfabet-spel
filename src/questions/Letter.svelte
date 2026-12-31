@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Which letter does it start with?
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE, RETRY } from '../rules/data.ts';

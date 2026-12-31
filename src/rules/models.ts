@@ -1,6 +1,3 @@
-// The things that can be built, in the order they come by.
-
-// First and last, or a single number.
 export type Range = number | [first: number, last: number];
 
 interface ShapeBase {
@@ -20,7 +17,7 @@ export type Axis = 'x' | 'y' | 'z';
 export interface PartSpec {
   pivot: [x: number, y: number, z?: number];
   rest?: Partial<Record<Axis, number>>;
-  on?: string; // the part that carries this one
+  on?: string;
 }
 
 export type Finale =
@@ -63,25 +60,6 @@ export const COLORS: Record<string, string> = {
   M: '#ff7eb6',
 };
 
-// Every model is a stack of cubes, one letter per colour. x runs to the right,
-// y runs DOWN (like lines of text) and z comes towards you, with 0 in the middle.
-// Ranges are [first, last], inclusive, and a single number is a range of one.
-//
-//   { rows, z, at }   pixel art, as thick as the z range, moved by at: [x, y]
-//   { box, x, y, z }  a block of one colour
-//   { disc, x, y, r } a round slice around z = 0, r is the radius
-//
-// Later shapes replace earlier ones, and box '.' cuts a hole. `mirror` repeats
-// a shape on the other side (z becomes -z). toBricks() in src/bricks/viewer.ts turns the
-// cubes into bricks.
-//
-// `scene` is where the model stands: it is built along with the rest, but stays
-// put when the model moves.
-//
-// Shapes with a `part` move on their own in the finale (src/bricks/build.ts): `parts`
-// gives the point they turn around and, if needed, how they are tilted at rest.
-// `wheels` are round and come in pairs. `yaw` is the side you see first.
-// The same shapes in several places.
 const each = <const T>(list: readonly T[], shapes: (item: T) => Shape | Shape[]): Shape[] => list.flatMap(shapes);
 
 const tree = (x: number, floor: number, z: number): Shape[] => [
@@ -104,7 +82,6 @@ export const MODELS: ModelDef[] = [
       tail: { pivot: [3, 8.5, 0] },
     },
     scene: [
-      // a rocky cave floor with lava and a treasure
       { box: 'S', x: [-1, 15], y: 14, z: [-5, 5] },
       { box: 'O', x: [0, 6], y: 14, z: [4, 5] },
       { box: 'R', x: [2, 4], y: 14, z: 5 },
@@ -160,7 +137,6 @@ export const MODELS: ModelDef[] = [
     yaw: -0.6,
     parts: { ladder: { pivot: [0.5, 1.5, 0] } },
     scene: [
-      // a street with a pavement
       { box: 'K', x: [-1, 17], y: 9, z: [-3, 4] },
       ...each([0, 4, 8, 12, 16], (x) => ({ box: 'W', x: [x, x + 1], y: 9, z: 4 })),
       { box: 'S', x: [-1, 17], y: [8, 9], z: [-6, -4] },
@@ -205,7 +181,6 @@ export const MODELS: ModelDef[] = [
       tail: { pivot: [2, 5, 0] },
     },
     scene: [
-      // a sandy bank by the water
       { box: 'Y', x: [-5, 16], y: 9, z: [-5, 5] },
       { box: 'B', x: [5, 16], y: 9, z: [3, 5] },
       { box: 'B', x: [11, 16], y: 9, z: [0, 5] },
@@ -255,10 +230,9 @@ export const MODELS: ModelDef[] = [
   {
     name: 'trein',
     finale: 'steam',
-    step: 2, // how high it stands on its scene
+    step: 2,
     yaw: -0.6,
     scene: [
-      // rails through the grass
       { box: 'G', x: [-1, 18], y: 13, z: [-5, 4] },
       ...each([0, 3, 6, 9, 12, 15, 18], (x) => ({ box: 'N', x, y: 12, z: [-3, 3] })),
       { box: 'S', x: [-1, 18], y: 12, z: 2, mirror: true },
@@ -303,7 +277,6 @@ export const MODELS: ModelDef[] = [
     finale: 'launch',
     yaw: -0.2,
     scene: [
-      // the launch pad with its tower
       { box: 'S', x: [-8, 6], y: 15, z: [-6, 6] },
       ...each([-7, -3, 1, 5], (x) => each([6, -6], (z) => ({ box: 'Y', x: [x, x + 1], y: 15, z }))),
       ...each([-4, 0, 4], (z) => ({ box: 'Y', x: 6, y: 15, z: [z, z + 1] })),
@@ -341,7 +314,6 @@ export const MODELS: ModelDef[] = [
       tailrotor: { pivot: [-1.5, 3.5, 1] },
     },
     scene: [
-      // a landing pad with lights and a windsock
       { box: 'S', x: [-1, 17], y: 9, z: [-6, 6] },
       { box: 'Y', x: [2, 15], y: 9, z: [-5, 5] },
       { box: 'S', x: [3, 14], y: 9, z: [-4, 4] },
@@ -383,7 +355,6 @@ export const MODELS: ModelDef[] = [
       armright: { pivot: [9.5, 7.5, 0] },
     },
     scene: [
-      // a disco floor between two loudspeakers
       ...each([0, 1, 2, 3, 4], (i) =>
         each([0, 1, 2], (j) => ({
           box: 'MYPLB'.charAt((i + j * 2) % 5),
@@ -431,7 +402,6 @@ export const MODELS: ModelDef[] = [
     yaw: -0.9,
     parts: { tail: { pivot: [0.5, 7.5, 0] } },
     scene: [
-      // a garden with a fence, a bowl and a ball
       { box: 'G', x: [-1, 16], y: 13, z: [-4, 4] },
       ...each([-1, 2, 5, 8, 11, 14, 16], (x) => ({ box: 'W', x, y: [10, 12], z: -4 })),
       { box: 'W', x: [-1, 16], y: 11, z: -4 },
@@ -468,7 +438,6 @@ export const MODELS: ModelDef[] = [
     step: 1,
     yaw: -0.65,
     scene: [
-      // the finish line
       { box: 'K', x: [-2, 17], y: 7, z: [-4, 4] },
       ...each([0, 1, 2, 3, 4], (i) =>
         each([0, 1], (j) => ({
@@ -517,7 +486,6 @@ export const MODELS: ModelDef[] = [
       sea: { pivot: [8, 13, 0] },
     },
     scene: [
-      // an island with a palm tree
       { box: 'B', x: [-1, 18], y: 13, z: [-7, -5] },
       { box: 'Y', x: [12, 18], y: 12, z: [-7, -5] },
       { box: 'N', x: 15, y: [7, 11], z: -6 },
@@ -560,7 +528,6 @@ export const MODELS: ModelDef[] = [
     yaw: 0.5,
     parts: { flag: { pivot: [6.5, 0, 0] } },
     scene: [
-      // a moat with a bridge
       { box: 'B', x: [-3, 15], y: 13, z: [-8, 8] },
       { box: 'G', x: [-1, 13], y: 13, z: [-6, 6] },
       { box: 'L', x: [-2, 1], y: 13, z: 8 },
@@ -570,24 +537,20 @@ export const MODELS: ModelDef[] = [
     ],
     shapes: [
       { box: 'G', x: [-1, 13], y: 12, z: [-6, 6] },
-      // walls with battlements
       { box: 'S', x: [1, 11], y: [7, 11], z: 4, mirror: true },
       { box: 'S', x: 1, y: [7, 11], z: [-4, 4] },
       { box: 'S', x: 11, y: [7, 11], z: [-4, 4] },
       ...each([4, 6, 8], (x) => ({ box: 'S', x, y: 6, z: 4, mirror: true })),
       ...each([1, 11], (x) => each([-1, 1], (z) => ({ box: 'S', x, y: 6, z }))),
-      // gate
       { box: 'N', x: [5, 7], y: [9, 11], z: 4 },
       { box: 'N', x: 6, y: 8, z: 4 },
       { box: 'Y', x: 7, y: 10, z: 4 },
-      // corner towers with pointed roofs
       ...each([1, 11], (x) => [
         { box: 'S', x: [x - 1, x + 1], y: [5, 11], z: [3, 5], mirror: true },
         { box: 'L', x, y: 7, z: 5, mirror: true },
         { box: 'P', x: [x - 1, x + 1], y: 4, z: [3, 5], mirror: true },
         { box: 'P', x, y: [2, 3], z: 4, mirror: true },
       ]),
-      // keep
       { box: 'S', x: [4, 8], y: [4, 11], z: [-2, 2] },
       { box: 'L', x: 5, y: 5, z: 2, mirror: true },
       { box: 'L', x: 7, y: 5, z: 2, mirror: true },
@@ -604,7 +567,6 @@ export const MODELS: ModelDef[] = [
     yaw: 0.35,
     parts: { sword: { pivot: [8.5, 7, 0] } },
     scene: [
-      // a wooden floor with a red gate
       { box: 'N', x: [-2, 14], y: 14, z: [-5, 4] },
       { box: 'Y', x: [1, 10], y: 14, z: [-2, 3] },
       ...each([0, 12], (x) => ({ box: 'R', x, y: [0, 13], z: -5 })),

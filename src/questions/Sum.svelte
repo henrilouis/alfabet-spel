@@ -1,6 +1,4 @@
 <script lang="ts">
-  // A sum up to 10. The pictures are hidden at first so he works it out in his
-  // head; they are the hint, shown only after a wrong answer.
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE } from '../rules/data.ts';
@@ -26,8 +24,6 @@
   let done = $state(false);
   let hint = $state(false);
 
-  // Plus: a in one colour, then b in another. Minus: a things, b crossed out.
-  // Either way the first ones make up the answer, for counting along.
   const cells = $derived(
     op === '+'
       ? Array.from({ length: a + b }, (_, i) => (i < a ? 'group-a' : 'group-b'))
@@ -50,7 +46,6 @@
 
   async function wrong(n: number) {
     hint = true;
-    // Only count along if he didn't already choose again.
     if ((await speak(phrases.wrongNumber(n))) && screen.shown) await counter.count(answer);
   }
 </script>

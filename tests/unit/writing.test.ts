@@ -1,11 +1,9 @@
-// Checking what he writes and draws.
 import { describe, expect, test } from 'vitest';
 import { DRAWINGS, StepCheck, type DrawStep } from '../../src/rules/drawings.ts';
 import { CHARACTERS } from '../../src/rules/letters.ts';
 import { checkMultiStroke, checkStroke, line, strokesFor } from '../../src/rules/strokes.ts';
 import type { Point } from '../../src/rules/types.ts';
 
-// A child's hand: the same line, a few units off.
 const wobbly = (points: Point[]) =>
   points.map(([x, y], i): Point => [x + Math.sin(i / 3) * 4, y + Math.cos(i / 4) * 4]);
 

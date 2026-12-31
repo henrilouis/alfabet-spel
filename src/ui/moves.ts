@@ -1,12 +1,10 @@
-// What a finished drawing does. t runs from 0 to 1; the canvas is 100 x 100.
 import type { Move } from '../rules/drawings.ts';
 
 type Context = CanvasRenderingContext2D;
 
-export const MOVE_TIME = 1700; // ms
+export const MOVE_TIME = 1700;
 
 const swing = (t: number, times: number) => Math.sin(t * Math.PI * 2 * times) * (1 - t);
-// Leaves on one side and comes back in from the other.
 const through = (t: number) => (t < 0.5 ? 480 * t * t : -120 * (2 - 2 * t) ** 2);
 const turn = (ctx: Context, x: number, y: number, angle: number) => {
   ctx.translate(x, y);

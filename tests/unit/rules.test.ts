@@ -1,4 +1,3 @@
-// The rules that decide what he gets to see.
 import './storage.ts';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { ALPHABET } from '../../src/rules/data.ts';
@@ -64,7 +63,6 @@ describe('letters', () => {
   test('a letter he got wrong comes back soon', () => {
     const wrong = drawLetter(ALPHABET);
     letterAgainSoon(wrong);
-    // It is fourth in the deck, and the next letter is one of the first four.
     const deck = JSON.parse(localStorage.getItem('alfabet-spel:stapel') ?? '[]') as string[];
     expect(deck.indexOf(wrong)).toBe(3);
     expect(deck.filter((l) => l === wrong)).toHaveLength(1);
@@ -106,7 +104,6 @@ describe('sums', () => {
   });
 
   test('have no minus when a parent turned it off', () => {
-    drawSums(1); // the first time ever turns minus on
     settings.set({ minus: false });
     expect(
       times(50, () => drawSums(5))

@@ -1,4 +1,3 @@
-// Everything with a name and a picture: the starter words and his favourites.
 import { STARTER_WORDS, firstLetter } from './data.ts';
 import { favourites } from './store.ts';
 import type { Item } from './types.ts';

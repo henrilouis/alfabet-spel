@@ -4,9 +4,6 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// Gives the service worker the list of files to save for offline use, and a
-// version that changes whenever one of them does. Recordings are left out: there
-// are too many to download at once, so they are saved when they are first played.
 function offlineFiles(): Plugin {
   return {
     name: 'offline-files',
@@ -21,7 +18,7 @@ function offlineFiles(): Plugin {
       const files = ['./', ...new Set(['index.html', ...built, ...publicFiles])].toSorted();
 
       const hash = createHash('sha256').update(worker.code).update(readFileSync('index.html'));
-      for (const f of files) hash.update(f); // built files have a hash in their name
+      for (const f of files) hash.update(f);
       for (const f of publicFiles) hash.update(readFileSync(`public/${f}`));
       const version = hash.digest('hex').slice(0, 12);
       worker.code = `const APP_FILES=${JSON.stringify(files)},APP_VERSION=${JSON.stringify(version)};\n${worker.code}`;
@@ -30,10 +27,10 @@ function offlineFiles(): Plugin {
 }
 
 export default defineConfig({
-  base: './', // the app lives in a folder on GitHub Pages
+  base: './',
   plugins: [svelte({ configFile: false }), offlineFiles()],
   build: {
-    chunkSizeWarningLimit: 800, // half of it is three.js
+    chunkSizeWarningLimit: 800,
     rolldownOptions: {
       input: { index: 'index.html', sw: 'src/offline/sw.ts' },
       output: { entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js') },

@@ -1,7 +1,3 @@
-// How to write each letter: a list of strokes, each a list of points in the
-// order the pen moves. Coordinates are in a 100 x 120 box: capitals run from
-// y=10 to y=90, lowercase x-height is 40, the baseline 90, descenders reach 115.
-
 import type { Point } from './types.ts';
 
 export interface Stroke {
@@ -11,14 +7,13 @@ export interface Stroke {
 
 type Character = (Point[] | Stroke)[];
 
-const STEP = 2; // spacing between points
+const STEP = 2;
 
 export function line(x1: number, y1: number, x2: number, y2: number): Point[] {
   const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / STEP));
   return Array.from({ length: n + 1 }, (_, i) => [x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]);
 }
 
-// Angles in degrees: 0 = right, 90 = down. From a to b; b < a goes anticlockwise.
 export function arc(cx: number, cy: number, rx: number, ry: number, a: number, b: number): Point[] {
   const len = (Math.abs(b - a) / 360) * Math.PI * (rx + ry);
   const n = Math.max(2, Math.round(len / STEP));
@@ -31,7 +26,6 @@ export function arc(cx: number, cy: number, rx: number, ry: number, a: number, b
 export const join = (...parts: Point[][]): Point[] =>
   parts.flat().filter((p, i, all) => i === 0 || Math.hypot(p[0] - all[i - 1]![0], p[1] - all[i - 1]![1]) > 0.01);
 
-// A dot (on i and j) is a stroke of one point: a tap is enough.
 const dot = (x: number, y: number): Stroke => ({ dot: true, points: [[x, y]] });
 
 const UPPER: Record<string, Character> = {
@@ -122,9 +116,7 @@ export function strokesFor(char: string): Stroke[] {
   return raw.map((s) => (Array.isArray(s) ? { dot: false, points: s } : s));
 }
 
-// ---------- checking a drawn stroke ----------
-
-const TOLERANCE = 13; // how far from the line is still fine (box units)
+const TOLERANCE = 13;
 
 function resample(points: Point[], step = STEP): Point[] {
   const [first, ...rest] = points;
@@ -143,9 +135,6 @@ function resample(points: Point[], step = STEP): Point[] {
   return out;
 }
 
-// Follows the guide in order, so drawing it backwards or skipping parts fails.
-// Returns how far along the guide it came and how much of the drawing was on the
-// line, or null when it started in the wrong place.
 function follow(guide: Point[], pts: Point[]) {
   const [sx, sy] = guide[0]!;
   const [px, py] = pts[0]!;
@@ -156,7 +145,6 @@ function follow(guide: Point[], pts: Point[]) {
   for (const [x, y] of pts) {
     let best = Infinity;
     let bestIdx = reached;
-    // Look only a little further, so he can't jump ahead.
     const from = Math.max(0, reached - 3);
     guide.slice(from, reached + 13).forEach(([gx, gy], i) => {
       const d = Math.hypot(x - gx, y - gy);
@@ -185,9 +173,6 @@ export function checkStroke(stroke: Stroke, drawn: Point[]): boolean {
   return !!followed && followed.covered > 0.88 && followed.accuracy > 0.75;
 }
 
-// Writing several strokes without lifting the pen: the strokes are joined by
-// straight "travel" lines that may be drawn or not. Returns how many strokes,
-// starting at `from`, the drawing covers (0 if it doesn't match).
 export function checkMultiStroke(strokes: Stroke[], from: number, drawn: Point[]): number {
   let last = from;
   while (last + 1 < strokes.length && !strokes[last + 1]!.dot) last++;
@@ -218,7 +203,6 @@ function matchJoined(parts: Stroke[], drawn: Point[]): boolean {
   if (pts.length < 6) return false;
   const followed = follow(guide, pts);
   if (!followed) return false;
-  // Every stroke must be drawn (travel lines are optional), in order.
   let need = 0;
   let got = 0;
   guide.forEach((p, i) => {

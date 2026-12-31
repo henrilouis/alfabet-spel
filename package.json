@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint": "oxlint",
+    "lint": "oxlint && node tools/find-comments.ts",
     "types": "svelte-check --tsconfig src/tsconfig.svelte.json --fail-on-warnings && tsc && tsc -p src/offline && tsc -p tests",
     "analyse": "fallow",
     "test": "vitest run",

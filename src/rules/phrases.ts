@@ -1,19 +1,12 @@
-// Every sentence the app speaks is built here, so the recording generator
-// (tools/generate_audio_google.py) can make an audio clip for each one.
-// A "part" is either a string (played from a recording if there is one,
-// otherwise spoken by the device voice) or an item's name.
 import { ALPHABET, STARTER_WORDS, NUMBER_WORDS, PRAISE, RETRY, firstLetter } from './data.ts';
 import { DRAWINGS, type Drawing, type DrawStep } from './drawings.ts';
 import type { Item, Part, Sum } from './types.ts';
 
-// The word for 0 to 10.
 const word = (n: number | string) => NUMBER_WORDS[Number(n)]!;
 
 const L = (letter: string | null) => (letter ?? '').toUpperCase();
 const isDigit = (c: string) => /^[0-9]$/.test(c);
 
-// Starter words get a whole sentence recorded; favourites get the sentence
-// around their (recorded) name.
 export const phrases = {
   letterIntro: (letter: string, item?: Item): Part[] =>
     item && !item.fav
@@ -44,7 +37,6 @@ export const phrases = {
     praise,
     `${word(a)} ${op === '+' ? 'plus' : 'min'} ${word(b)} is ${word(answer)}.`,
   ],
-  // For writing, `char` is a letter or a digit.
   writeStart: (char: string): Part[] => [isDigit(char) ? `${word(char)}.` : `${L(char)}.`, 'Begin bij de groene stip.'],
   writeRetry: (): Part[] => ['Begin bij de groene stip.'],
   writeMemory: (praise: string): Part[] => [praise, 'Nu uit je hoofd!'],
@@ -59,7 +51,6 @@ export const phrases = {
   drawDone: (praise: string, d: Drawing): Part[] => [praise, `Je hebt ${d.name} getekend!`],
 };
 
-// All fixed strings, for the generator.
 export function allFixedPhrases(): string[] {
   const out = new Set<string>();
   const add = (parts: Part[]) =>

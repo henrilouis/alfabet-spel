@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Hold for 2 seconds, so a child doesn't wander into the settings.
   const { onopen }: { onopen: () => void } = $props();
   let holding = $state(false);
 

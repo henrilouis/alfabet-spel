@@ -1,5 +1,4 @@
 <script lang="ts">
-  // A name with its first letter marked.
   const { name }: { name: string } = $props();
 </script>
 

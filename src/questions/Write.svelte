@@ -1,7 +1,4 @@
 <script lang="ts">
-  // Writing a character with a finger or Apple Pencil: first trace over a guide,
-  // then, outside a round, write it without help. Each stroke is checked for its
-  // start point, direction and shape.
   import { onMount } from 'svelte';
   import { speak } from '../media/speech.ts';
   import { PRAISE, RETRY } from '../rules/data.ts';
@@ -19,7 +16,7 @@
 
   interface Props {
     char: string;
-    inRound: boolean; // tracing once is enough
+    inRound: boolean;
     onright?: () => void;
     onnext: () => void;
   }
@@ -34,9 +31,9 @@
   let phase = $state<'trace' | 'pause' | 'memory' | 'done'>('trace');
   let stars = $state(0);
   let idx = 0;
-  let doneInk: Point[][] = []; // his own accepted strokes
-  let failed: FailedLine | null = null; // a rejected stroke, fading out
-  let demo: number | null = null; // when the dot that shows the way starts
+  let doneInk: Point[][] = [];
+  let failed: FailedLine | null = null;
+  let demo: number | null = null;
   let fails = 0;
 
   onMount(() => {
@@ -45,7 +42,7 @@
       ratio: 1.2,
       size: () => ({
         width: Math.min(window.innerWidth - 32, 640),
-        height: window.innerHeight - (inRound ? 245 : 200), // the round dots need room too
+        height: window.innerHeight - (inRound ? 245 : 200),
       }),
       draw,
       canDraw: () => phase === 'trace' || phase === 'memory',
@@ -55,8 +52,6 @@
       onLine: check,
     });
   });
-
-  // ---------- drawing ----------
 
   function draw(ctx: CanvasRenderingContext2D, line: Point[] | null) {
     ctx.clearRect(0, 0, 100, 120);
@@ -77,7 +72,6 @@
     if (demo !== null && demoLine(ctx, points, demo, dot ? 400 : 1400)) demo = null;
   }
 
-  // Dashes and an arrow along the stroke to write now, and where it starts.
   function drawGuide(ctx: CanvasRenderingContext2D, { points, dot }: Stroke) {
     if (!dot) {
       ctx.setLineDash([2, 3]);
@@ -88,7 +82,6 @@
     if (points[0]) startDot(ctx, points[0]);
   }
 
-  // Top, middle (x-height) and baseline.
   function drawNotebookLines(ctx: CanvasRenderingContext2D) {
     for (const y of [10, 40, 90]) {
       ctx.strokeStyle = y === 90 ? '#9cc6ea' : '#dbe9f6';
@@ -100,7 +93,6 @@
     }
   }
 
-  // A small arrow a little way along the stroke, pointing the way to go.
   function drawArrow(ctx: CanvasRenderingContext2D, points: Point[]) {
     const [from, to] = [points[4], points[7]];
     if (!from || !to) return;
@@ -117,12 +109,9 @@
     ctx.restore();
   }
 
-  // ---------- checking ----------
-
   function check(points: Point[]) {
     const current = strokes[idx];
     if (!current) return;
-    // The whole letter (or several strokes) in one go counts too.
     const many = checkMultiStroke(strokes, idx, points);
     if (many) strokeRight(points, many);
     else if (checkStroke(current, points)) strokeRight(points, 1);
@@ -169,7 +158,7 @@
   }
 
   function startMemory() {
-    if (phase !== 'pause') return; // he started again in the meantime
+    if (phase !== 'pause') return;
     phase = 'memory';
     idx = 0;
     doneInk = [];
@@ -178,7 +167,7 @@
   const ask = () => speak(phrases.writeStart(char));
 
   function restart() {
-    if (inRound && phase === 'done') return; // the next question is coming
+    if (inRound && phase === 'done') return;
     phase = 'trace';
     stars = 0;
     idx = 0;

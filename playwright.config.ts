@@ -10,7 +10,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173', trace: 'on-first-retry' },
   webServer: { command: 'npx vite preview', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
   projects: [
-    { name: 'ipad', use: { ...devices['iPad (gen 7)'] } }, // Safari's engine, what he plays on
+    { name: 'ipad', use: { ...devices['iPad (gen 7)'] } },
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 1000 } } },
   ],
 });

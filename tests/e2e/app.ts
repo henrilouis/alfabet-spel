@@ -1,4 +1,3 @@
-// Opens the app for a test, and plays it like a child would.
 import { test as base, expect, type Page } from '@playwright/test';
 import { STARTER_WORDS, firstLetter } from '../../src/rules/data.ts';
 import { DRAWINGS } from '../../src/rules/drawings.ts';
@@ -21,9 +20,6 @@ declare global {
   }
 }
 
-// A voice that takes `window.speechTime` ms per sentence and keeps a list of
-// what it said, instead of real recordings. That makes tests quick and lets them
-// check what he hears.
 function fakeVoice() {
   interface Utterance {
     text: string;
@@ -31,9 +27,7 @@ function fakeVoice() {
   }
   window.speechTime = 0;
   window.said = [];
-  let end = () => {
-    // nothing is being said
-  };
+  let end = () => undefined;
   const speechSynthesis = {
     getVoices: () => [],
     addEventListener: () => undefined,
@@ -60,10 +54,8 @@ function fakeVoice() {
   });
 }
 
-// Drawing in 3D is slow without a graphics card, so only the tests about it do.
 function no3D() {
-  // eslint-disable-next-line typescript/unbound-method -- called with the right `this` below
-  const original = HTMLCanvasElement.prototype.getContext as (...args: unknown[]) => unknown;
+  const original = Reflect.get(HTMLCanvasElement.prototype, 'getContext') as (...args: unknown[]) => unknown;
   Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
     value(this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
       return type.startsWith('webgl') ? null : Reflect.apply(original, this, [type, ...rest]);
@@ -73,12 +65,11 @@ function no3D() {
 
 interface Fixtures {
   with3D: boolean;
-  app: Page; // the page with the app open, and the fake voice
+  app: Page;
 }
 
 export const test = base.extend<Fixtures>({
   with3D: [false, { option: true }],
-  // Any error on the page fails the test.
   page: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -94,7 +85,6 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-// On the home screen. Some of these names have a picture made of letters in front.
 export const open = (page: Page, name: string) =>
   page
     .locator('.home')
@@ -105,11 +95,9 @@ export const saved = (page: Page, key: string): Promise<unknown> =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(`alfabet-spel:${k}`) ?? 'null') as unknown, key);
 export const setSettings = (page: Page, settings: Partial<Settings>) =>
   page.evaluate((s) => {
-    localStorage.setItem('alfabet-spel:min-aan', '1');
     localStorage.setItem('alfabet-spel:instellingen', JSON.stringify(s));
   }, settings);
 
-// Draw a line on the canvas. Points are in its own units, where the width is 100.
 export async function drawLine(page: Page, points: Point[]) {
   const { x, y, unit } = await page.locator('canvas.write-canvas').evaluate((c) => {
     const r = c.getBoundingClientRect();
@@ -132,7 +120,6 @@ export async function traceDrawing(page: Page, name: string) {
   for (const part of drawing.steps.flatMap((s) => s.parts)) await drawLine(page, part.points);
 }
 
-// The sum on the screen and its answer.
 export async function readSum(page: Page) {
   await expect(page.locator('.sum-line')).toBeVisible();
   const [a = 0, b = 0] = (await page.locator('.sum-num').allTextContents()).map(Number);
@@ -145,7 +132,6 @@ const wordFor = async (page: Page) => {
   return STARTER_WORDS.find((w) => src?.endsWith(w.image))!.word;
 };
 
-// Give the right answer to whatever is asked. Returns what kind of question it was.
 async function answer(page: Page): Promise<Kind> {
   const main = page.locator('main');
   const canvas = page.locator('canvas.write-canvas');
@@ -175,10 +161,9 @@ async function answer(page: Page): Promise<Kind> {
   return 'letter';
 }
 
-// Play until the star. Returns the kinds of questions that came by.
 export async function playRound(page: Page): Promise<Kind[]> {
   const kinds: Kind[] = [];
-  await expect(page.locator('.dots')).toBeVisible(); // count() doesn't wait for the round to open
+  await expect(page.locator('.dots')).toBeVisible();
   const total = await page.locator('.dots span').count();
   for (let n = 1; n <= total; n++) {
     await expect(page.locator('.dots')).toHaveAttribute('aria-label', `${n} van ${total}`, { timeout: 10_000 });

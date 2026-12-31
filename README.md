@@ -61,6 +61,7 @@ De controles:
 
 - **oxfmt**: opmaak. `npm run format` past alles aan.
 - **Oxlint**: fouten en slordigheden in de code. Kijkt in `.svelte`-bestanden alleen naar het script.
+- **Geen commentaar**: `npm run lint` keurt elk commentaar in de code af. In TypeScript doet Oxlint dat (`tools/no-comments.ts`), in de andere bestanden `tools/find-comments.ts`.
 - **svelte-check en TypeScript**: types, en in de `.svelte`-bestanden ook de HTML en toegankelijkheid.
 - **Fallow**: ongebruikte code, dubbele code, te ingewikkelde functies en wie wat mag gebruiken.
 - **Vitest** (`tests/unit`): de spelregels.

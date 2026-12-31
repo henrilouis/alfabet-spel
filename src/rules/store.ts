@@ -1,4 +1,3 @@
-// Favourites (with pictures) live in IndexedDB; settings and progress in localStorage.
 import type { Favourite } from './types.ts';
 
 const DB_NAME = 'alfabet-spel';
@@ -38,7 +37,6 @@ const SETTINGS_KEY = 'alfabet-spel:instellingen';
 const PROGRESS_KEY = 'alfabet-spel:voortgang';
 const STARS_KEY = 'alfabet-spel:sterren';
 
-// Read something from localStorage. Broken data counts as nothing.
 export function load<T>(key: string, fallback: T): T {
   try {
     return (JSON.parse(localStorage.getItem(key) ?? 'null') as T | null) ?? fallback;
@@ -54,7 +52,7 @@ export function save(key: string, value: unknown) {
 export interface Settings {
   childName: string;
   uppercase: boolean;
-  numberRounds: boolean; // also numbers in Spelen
+  numberRounds: boolean;
   minus: boolean;
 }
 
@@ -68,8 +66,6 @@ export const settings = {
   },
 };
 
-// Progress: per letter / number, how often right and wrong. Used to pick
-// the things he finds hard more often.
 export const progress = {
   get(): Record<string, { goed: number; fout: number }> {
     return load(PROGRESS_KEY, {});
@@ -94,7 +90,6 @@ export const progress = {
   },
 };
 
-// Shrink a photo so it fits comfortably in storage.
 export function resizeImage(file: File, max = 480): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Add a favourite, with a photo or an emoji.
   import { firstLetter } from '../rules/data.ts';
   import { favourites, resizeImage } from '../rules/store.ts';
   import Icon from './Icon.svelte';

@@ -82,7 +82,7 @@ test('Rekenen: a quick right answer after a wrong one still gets its praise', as
   expect(said.filter((s) => / is \S+\.$/.test(s.text) && !s.text.startsWith('Dat')).map((s) => s.finished)).toEqual([
     true,
   ]);
-  expect(said.map((s) => s.text)).not.toContain('een');
+  expect(said.map((s) => s.text)).not.toContain('één');
 });
 
 test('Woorden: a round', async ({ app }) => {

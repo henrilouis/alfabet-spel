@@ -1,4 +1,3 @@
-// Picking things at random.
 export const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
 export function shuffle<T>(list: readonly T[]): T[] {

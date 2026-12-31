@@ -1,4 +1,3 @@
-// Little bricks flying out from the middle of the screen, over whatever is there.
 import { COLORS } from '../rules/models.ts';
 import { pick } from '../rules/random.ts';
 
@@ -13,7 +12,6 @@ export function celebrate(count = 14) {
   setTimeout(() => layer.remove(), 1800);
 }
 
-// Little bricks flying out from a point (percent of the container).
 function burst(container: HTMLElement, xPct: number, yPct: number, count: number) {
   for (let i = 0; i < count; i++) {
     const b = document.createElement('span');
