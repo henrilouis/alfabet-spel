@@ -25,6 +25,30 @@ test.describe('when the recordings fail to load at first', () => {
   });
 });
 
+test('the voice comes back after switching to another app', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = Reflect.get(AudioBufferSourceNode.prototype, 'start') as (...args: unknown[]) => void;
+    const engines: BaseAudioContext[] = [];
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...args: unknown[]) {
+      if (!engines.includes(this.context)) engines.push(this.context);
+      if (this.buffer && this.buffer.length > 1)
+        document.body.dataset['engine'] = String(engines.indexOf(this.context));
+      Reflect.apply(start, this, args);
+    };
+  });
+  await page.goto('./');
+  await hearRecording(page);
+  await expect(page.locator('body')).toHaveAttribute('data-engine', '0');
+  await page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await page.locator('.detail-letter').click();
+  await expect(page.locator('body')).toHaveAttribute('data-engine', '1');
+});
+
 test('the app works offline after one visit', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright can only test this in Chromium');
   await page.goto('./');

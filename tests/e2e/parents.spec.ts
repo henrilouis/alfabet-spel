@@ -8,6 +8,29 @@ async function openParents(page: Page) {
   await page.mouse.up();
 }
 
+function fakeMicrophone() {
+  class FakeRecorder {
+    state = 'inactive';
+    mimeType = 'audio/mp4';
+    ondataavailable?: (e: { data: Blob }) => void;
+    onstop?: () => void;
+    start() {
+      this.state = 'recording';
+    }
+    stop() {
+      this.state = 'inactive';
+      setTimeout(() => {
+        this.ondataavailable?.({ data: new Blob(['Bluey']) });
+        this.onstop?.();
+      });
+    }
+  }
+  Object.defineProperty(window, 'MediaRecorder', { value: FakeRecorder });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: { getUserMedia: () => Promise.resolve(new MediaStream()) },
+  });
+}
+
 test('Ouders only opens when held down', async ({ app }) => {
   await app.getByRole('button', { name: 'Ouders' }).click();
   await app.waitForTimeout(2200);
@@ -52,6 +75,22 @@ test('a photo can be a favourite', async ({ app }) => {
   await expect(app.locator('.fav-preview img')).toBeVisible();
   await button(app, 'Toevoegen').click();
   await expect(app.locator('.fav-list img')).toHaveAttribute('src', /^data:image\/jpeg/);
+});
+
+test('the name of a favourite can be recorded', async ({ app }) => {
+  await app.addInitScript(fakeMicrophone);
+  await app.reload();
+  await openParents(app);
+  await app.getByPlaceholder('Naam, bijv. Bluey').fill('Bluey');
+  await app.getByPlaceholder('of een emoji').fill('🐶');
+  await button(app, 'Toevoegen').click();
+  await button(app, 'Inspreken').click();
+  await expect(button(app, 'Afspelen')).toBeVisible({ timeout: 15_000 });
+
+  await app.reload();
+  await openParents(app);
+  await expect(button(app, 'Afspelen')).toBeVisible();
+  await expect(button(app, 'Opnieuw')).toBeVisible();
 });
 
 test('progress can be cleared', async ({ app }) => {
